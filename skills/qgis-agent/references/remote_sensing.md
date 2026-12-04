@@ -64,10 +64,15 @@ No SCL band in the folder: never average the scene as it is. `check_imagery.py` 
 
 ## Landsat Collection 2 level 2
 
-- **Reflectance (SR_B1 to SR_B7):** value × 0.0000275 − 0.2. Valid range after scaling: about −0.2 to 1.6; land is normally 0 to 0.6.
+- **Reflectance (SR_B1 to SR_B7):** value × 0.0000275 − 0.2. The valid values are 7273 to 43636, reflectance 0 to 1; land is normally 0 to 0.6. Under haze a dark band (blue) can still go slightly negative: mask it with QA_PIXEL, do not clamp it.
+- **Band numbers depend on the satellite.** Landsat 8/9 (OLI): B1 coastal, B2 blue, B3 green, B4 red, B5 near infrared, B6 SWIR 1.6, B7 SWIR 2.2, thermal ST_B10. Landsat 4–7 (TM, ETM+): B1 blue, B2 green, B3 red, B4 near infrared, B5 SWIR 1.6, B7 SWIR 2.2, thermal ST_B6. NDVI is (B5 − B4)/(B5 + B4) on 8/9 and (B4 − B3)/(B4 + B3) on 4–7.
+- **The `_MTL` file also lists the level 1 factors** (group LEVEL1_RADIOMETRIC_RESCALING: × 0.00002 − 0.1, top of atmosphere, before dividing by the sine of the sun elevation). For `SR_` files use the group LEVEL2_SURFACE_REFLECTANCE_PARAMETERS.
+- **Collection 1** (names with `sr_band`, or `_01_` in the product id; retired at the end of 2022) used value × 0.0001 and other QA bits. Convert before mixing it with Collection 2.
 - **Surface temperature (ST_B10):** value × 0.00341802 + 149.0 gives kelvin; subtract 273.15 for °C. A desert town in summer sits around 45–55 °C at the surface; values near 320 mean the kelvin was never converted.
 - **QA_PIXEL bits:** 0 fill, 1 dilated cloud, 2 cirrus, 3 cloud, 4 cloud shadow, 5 snow, 7 water. Keep pixels where bits 0, 1, 3 and 4 are all 0.
 - **Landsat 7 after May 2003** has stripes of missing data (SLC-off): read them as nodata, never as bare ground.
+- **Across sensors:** ETM+ and OLI reflectances differ slightly. For a trend that spans both, harmonise them (Roy et al., 2016) or show that the trend holds on each sensor alone.
+- `scripts/check_imagery.py <folder>` applies these rules to a Landsat folder: formula and evidence, band numbers, QA_PIXEL shares, surface temperature in °C, stripes.
 - **Resolution:** 30 m. Thermal bands are acquired at 100 m (Landsat 8 and 9) and delivered resampled to 30 m.
 
 ## Time series and trends
