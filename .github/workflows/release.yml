@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+# Pushing the same tag twice starts two runs: the second waits for the first, then finds the release and stops.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -40,4 +45,9 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" qgis-agent.zip --title "qgis-agent ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME is already published: nothing to do."
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" qgis-agent.zip --title "qgis-agent ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag

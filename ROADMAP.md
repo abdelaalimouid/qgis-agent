@@ -13,12 +13,10 @@ Ideas and help are welcome on every line below. Open an issue to discuss one bef
 - [x] 1.1: automated tests on Linux, macOS and Windows; Codex support
 - [x] 1.2: `check_imagery.py`, for imagery that is already in the folder: reflectance formula from the metadata, cloud share when there is no mask band
 - [x] 1.2.1: automatic releases from a version tag
+- [x] 1.3: time series (`trend.py`: trend, significance, rainfall check) and Landsat (`check_imagery.py`: formula, band numbers per satellite, QA_PIXEL, surface temperature, Landsat 7 stripes)
 
 ## Next releases
 
-- [ ] **1.3, time series and Landsat**
-  - Landsat Collection 2 rules: reflectance scale, surface temperature in °C, QA cloud mask.
-  - One index over many dates: trend, significance, and a check against rainfall.
 - [ ] **1.4, change detection:** burn scars (dNBR), floods (MNDWI) and urban growth, each with a before/after check and an accuracy table from sample points.
 - [ ] **1.5, check the AI:** drive segmentation models (GeoAI, Segment Anything) from QGIS, then compare their output with an index-based mask and flag disagreements.
 - [ ] **2.0, a benchmark for GIS agents**

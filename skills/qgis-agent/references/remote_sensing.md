@@ -62,6 +62,39 @@ The announced cloud cover is for the whole tile (110 km across). Measure the sha
 
 No SCL band in the folder: never average the scene as it is. `check_imagery.py` estimates the cloud share with the haze test of Fmask (Zhu and Woodcock, 2012): blue − 0.5 × red − 0.08 > 0, on surface reflectance. On a cloudy forest scene it found 20 % cloud where the SCL band gave 30 % cloud and 7 % cloud shadow. It catches thick cloud with very few false alarms (98 % of the pixels it flagged were cloud in the SCL), misses thin cloud and every shadow, and also flags snow, salt flats and white roofs. Treat its figure as a lower bound and report it. Mask with the SCL band if you can get it (`s2_download.py --scl`); otherwise with the estimate (`--mask-out`), saying so. On that scene the estimate removed about two thirds of the cloud bias: mean NDVI 0.296 unmasked, 0.334 with the estimate, 0.354 with the SCL band.
 
+## Landsat Collection 2 level 2
+
+- **Reflectance (SR_B1 to SR_B7):** value × 0.0000275 − 0.2. The valid values are 7273 to 43636, reflectance 0 to 1; land is normally 0 to 0.6. Under haze a dark band (blue) can still go slightly negative: mask it with QA_PIXEL, do not clamp it.
+- **Band numbers depend on the satellite.** Landsat 8/9 (OLI): B1 coastal, B2 blue, B3 green, B4 red, B5 near infrared, B6 SWIR 1.6, B7 SWIR 2.2, thermal ST_B10. Landsat 4–7 (TM, ETM+): B1 blue, B2 green, B3 red, B4 near infrared, B5 SWIR 1.6, B7 SWIR 2.2, thermal ST_B6. NDVI is (B5 − B4)/(B5 + B4) on 8/9 and (B4 − B3)/(B4 + B3) on 4–7.
+- **The `_MTL` file also lists the level 1 factors** (group LEVEL1_RADIOMETRIC_RESCALING: × 0.00002 − 0.1, top of atmosphere, before dividing by the sine of the sun elevation). For `SR_` files use the group LEVEL2_SURFACE_REFLECTANCE_PARAMETERS.
+- **Collection 1** (names with `sr_band`, or `_01_` in the product id; retired at the end of 2022) used value × 0.0001 and other QA bits. Convert before mixing it with Collection 2.
+- **Surface temperature (ST_B10):** value × 0.00341802 + 149.0 gives kelvin; subtract 273.15 for °C. A desert town in summer sits around 45–55 °C at the surface; values near 320 mean the kelvin was never converted.
+- **QA_PIXEL bits:** 0 fill, 1 dilated cloud, 2 cirrus, 3 cloud, 4 cloud shadow, 5 snow, 7 water. Keep pixels where bits 0, 1, 3 and 4 are all 0.
+- **Landsat 7 after May 2003** has stripes of missing data (SLC-off): read them as nodata, never as bare ground.
+- **Across sensors:** ETM+ and OLI reflectances differ slightly. For a trend that spans both, harmonise them (Roy et al., 2016) or show that the trend holds on each sensor alone.
+- `scripts/check_imagery.py <folder>` applies these rules to a Landsat folder: formula and evidence, band numbers, QA_PIXEL shares, surface temperature in °C, stripes.
+- **Resolution:** 30 m. Thermal bands are acquired at 100 m (Landsat 8 and 9) and delivered resampled to 30 m.
+
+## Time series and trends
+
+- **Unit of time.** Build one value per year (or per season) per pixel before the trend: a mean, a median or a dry-season median.
+  - In arid regions the dry-season median is the clearest sign of irrigation, since only watered plants stay green then.
+- **Partial years.** A year with fewer dates than the others is biased by the season it misses. Leave it out or say so.
+  - MODIS starts in February 2000.
+  - Archives can also have gaps: the Planetary Computer's MOD13Q1 lacked the 2025 dry season.
+- **Trend test.**
+  - Use the Theil–Sen slope with the Mann–Kendall test. Both are robust to one odd year.
+  - Compute in float64.
+  - Report the share of pixels with a significant increase or decrease, not only the mean slope.
+- **Rainfall check (RESTREND).** Regress the index on rainfall per pixel, then test the residuals for a trend (Evans and Geerken, 2004).
+  - If rainfall predicts most of the trend, the change is climate.
+  - If a significant residual trend remains, something else is acting: often irrigation in drylands. That is a sign of water imported from elsewhere, not of land recovery.
+  - Use the hydrological year (September to August in Morocco), labelled with the year it ends in, and try a two-year sum for lagged responses.
+- **Sensor drift.**
+  - Long records drift: Terra MODIS's orbit changed after 2020.
+  - A tiny trend over bare desert (around 0.002 NDVI per decade) can be an artefact. Repeat it with a second sensor and claim only what both agree on.
+- **Script.** `scripts/trend.py` does the yearly aggregation, the trend and the rainfall check, and warns about partial years and unscaled values.
+
 ## Common indices
 
 Always use the assignment's formula if it differs (some use B8A instead of B08).

@@ -1,15 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Checks Sentinel-2 level 2A bands that are already in a folder (sent by someone, downloaded by hand or with another
-tool) before any calculation: the reflectance formula to use and the evidence for it, what the pixels say about it,
-and how cloudy the scene is when the folder has no mask band.
+"""Checks Sentinel-2 level 2A and Landsat bands that are already in a folder (sent by someone, downloaded by hand or
+with another tool) before any calculation: the reflectance formula to use and the evidence for it, what the pixels
+say about it, and how cloudy the scene is when the folder has no mask band.
 Run:  bash qgis_python.sh check_imagery.py <folder> [--area zone.geojson] [--mask-out cloud_estimate.tif]
 --area      polygons of the study area (any vector format): pixel and cloud figures are measured inside them
 --mask-out  when there is no mask band, also write the cloud estimate as a raster on the bands' grid
             (1 = likely cloud, 0 = clear, 255 = no data); with several dates, the date is added to the name
-Metadata read when present: a STAC item (item.json, or any .json with "assets") and the ESA product metadata
-(MTD_MSIL2A.xml). Bands are recognised by name (B04, B8A, red, nir...) and grouped by the date in the file name.
-The formula comes from the metadata when there is some. The pixels can rule an offset out, but over bright ground
-(no value below 1000) they cannot tell the two formulas apart: then only the metadata decides.
+Sentinel-2: metadata read when present is a STAC item (item.json, or any .json with "assets") and the ESA product
+metadata (MTD_MSIL2A.xml). Bands are recognised by name (B04, B8A, red, nir...) and grouped by the date in the file
+name. The formula comes from the metadata when there is some. The pixels can rule an offset out, but over bright
+ground (no value below 1000) they cannot tell the two formulas apart: then only the metadata decides.
+Landsat: files are recognised by the product id (LC08_L2SP_...) or the band names of Collection 2 (SR_B4, ST_B10,
+QA_PIXEL). The script reads the _MTL file (.txt, .json or .xml) or a STAC item, says which band is red and which is
+near infrared on that satellite, checks the formula against the pixels, gives surface temperature in degrees C,
+reads QA_PIXEL, and measures the missing stripes of Landsat 7 after May 2003.
 Lines starting with "WARNING" need an answer before computing anything."""
 import argparse
 import datetime
@@ -45,7 +49,6 @@ DATE_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01
 YEAR_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
 MIRROR_ID = re.compile(r"S2[A-D]_\d{1,2}[A-Z]{3}_\d{8}_\d+_L2A", re.I)   # Earth Search sentinel-2-l2a item ids
 BASELINE_RE = re.compile(r"_N(\d{2})(\d{2})(?![0-9])")                   # ESA product names: ..._N0510_...
-LANDSAT_RE = re.compile(r"(?<![A-Za-z0-9])L[CEOT]0[4-9]_|_MTL\.(txt|json|xml)$", re.I)
 
 
 # ---------- names, dates, metadata ----------
@@ -511,6 +514,527 @@ def check_scene(date, files, items, mtds, other_masks, area, mask_out, s2_meta):
             say(f"  mask      {mask_out} (1 = likely cloud, 0 = clear, 255 = no data)")
 
 
+# ---------- Landsat ----------
+
+LS_ID = re.compile(r"(?<![A-Za-z0-9])L([CEOT])(0[4-9])_(L1TP|L1GT|L1GS|L2SP|L2SR)_(\d{3})(\d{3})_(\d{8})_\d{8}_"
+                   r"(0[12])_(T1|T2|RT)", re.I)
+LS_BAND = re.compile(r"(?<![A-Za-z0-9])(SR_B[1-7]|ST_B(?:6|10)|QA_PIXEL|sr_band[1-7]|pixel_qa)(?![A-Za-z0-9])", re.I)
+LS_AUX = re.compile(r"(?<![A-Za-z0-9])(QA_RADSAT|SR_QA_AEROSOL|SR_CLOUD_QA|SR_ATMOS_OPACITY|ST_(?:QA|TRAD|URAD|DRAD|"
+                    r"ATRAN|EMIS|EMSD|CDIST)|ANG|VAA|VZA|SAA|SZA)(?![A-Za-z0-9])", re.I)
+LS_L1 = re.compile(r"_(B(?:[1-9]|1[01])|B6_VCID_[12])$", re.I)
+LS_MTL = re.compile(r"_MTL\.(txt|json|xml)$", re.I)
+LS_SAT = re.compile(r"(?<![A-Za-z0-9])(?:landsat[-_ ]?0?|L[CEOT]0?)([4-9])(?![0-9])", re.I)
+LS_SCALE, LS_OFFSET = 0.0000275, -0.2            # Collection 2 level 2 surface reflectance
+ST_SCALE, ST_OFFSET = 0.00341802, 149.0          # Collection 2 level 2 surface temperature, kelvin
+C1_SCALE = 0.0001                                # Collection 1 surface reflectance (retired at the end of 2022)
+LS_BAD = 10.0                                    # % of negative reflectance in a visible band that rules a formula out
+SLC_OFF = datetime.date(2003, 5, 31)             # Landsat 7 scan line corrector failure
+ROLES = {"oli": {1: "coastal", 2: "blue", 3: "green", 4: "red", 5: "nir08", 6: "swir16", 7: "swir22"},
+         "tm": {1: "blue", 2: "green", 3: "red", 4: "nir08", 5: "swir16", 7: "swir22"}}
+FAMILY = {4: "tm", 5: "tm", 7: "tm", 8: "oli", 9: "oli"}
+SENSOR = {4: "Landsat 4 TM", 5: "Landsat 5 TM", 7: "Landsat 7 ETM+", 8: "Landsat 8 OLI", 9: "Landsat 9 OLI-2"}
+ROLE_TXT = {"coastal": "coastal", "blue": "blue", "green": "green", "red": "red", "nir08": "near infrared",
+            "swir16": "SWIR 1.6", "swir22": "SWIR 2.2"}
+
+
+def is_landsat(name):
+    return bool(LS_ID.search(name) or LS_BAND.search(os.path.splitext(name)[0]) or LS_MTL.search(name))
+
+
+def landsat_part(name):
+    """What a Landsat file holds: ('sr', 4), ('st', 10), ('qa', None), ('l1', 4), ('aux', name) or None."""
+    stem = os.path.splitext(os.path.basename(name))[0]
+    m = LS_BAND.search(stem)
+    if m:
+        t = m.group(1).upper()
+        if t.startswith("SR_B") or t.startswith("SR_BAND"):
+            return ("sr", int(t[-1]))
+        if t.startswith("ST_B"):
+            return ("st", int(t[4:]))
+        return ("qa", t)
+    m = LS_AUX.search(stem)
+    if m:
+        return ("aux", m.group(1).upper())
+    i = LS_ID.search(stem)
+    m = LS_L1.search(stem)
+    if i and i.group(3).upper().startswith("L1") and m:
+        t = m.group(1).upper()
+        return ("l1", 6 if t.startswith("B6_") else int(t[1:]))
+    return None
+
+
+def landsat_id(name):
+    """Satellite, level, path, row, date and collection from a Landsat product id in a name, else {}."""
+    m = LS_ID.search(name)
+    if not m:
+        return {}
+    d = m.group(6)
+    return {"sat": int(m.group(2)), "level": m.group(3).upper(), "path": m.group(4), "row": m.group(5),
+            "date": f"{d[:4]}-{d[4:6]}-{d[6:]}", "collection": int(m.group(7)), "id": m.group(0)}
+
+
+def read_mtl(path):
+    """A Landsat _MTL file (.txt, .json or .xml) as {group: {key: value}}, plus 'file'."""
+    groups = {}
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".txt":
+        stack = []
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                k, _, v = line.partition("=")
+                k, v = k.strip(), v.strip().strip('"')
+                if k == "GROUP":
+                    stack.append(v)
+                    groups.setdefault(v, {})
+                elif k == "END_GROUP":
+                    stack = stack[:-1]
+                elif k and stack:
+                    groups[stack[-1]][k] = v
+    elif ext == ".json":
+        with open(path, encoding="utf-8") as f:
+            def walk(d, name):
+                for k, v in d.items():
+                    if isinstance(v, dict):
+                        walk(v, k)
+                    else:
+                        groups.setdefault(name, {})[k] = str(v)
+            walk(json.load(f), "")
+    else:
+        def walk(el):
+            for c in el:
+                tag = c.tag.split("}")[-1]
+                if len(c):
+                    walk(c)
+                else:
+                    groups.setdefault(el.tag.split("}")[-1], {})[tag] = (c.text or "").strip()
+        walk(ET.parse(path).getroot())
+    groups["file"] = os.path.basename(path)
+    return groups
+
+
+def mtl_get(mtl, key, group=None):
+    """A value of an MTL, from one group or from the first group that has the key."""
+    if not mtl:
+        return None
+    for g, kv in mtl.items():
+        if g != "file" and (group is None or g == group) and key in kv:
+            return kv[key]
+    return None
+
+
+def mtl_float(mtl, key, group=None):
+    v = mtl_get(mtl, key, group)
+    try:
+        return float(v) if v not in (None, "") else None
+    except ValueError:
+        return None
+
+
+def is_landsat_item(it):
+    p = it.get("properties", {})
+    return "landsat" in str(p.get("platform", "")).lower() or any(k.startswith("landsat:") for k in p)
+
+
+def item_asset(item, path):
+    """The asset of a STAC item whose file name is this file's, else None."""
+    base = os.path.basename(path).lower()
+    for a in item.get("assets", {}).values():
+        href = str(a.get("href", "")).split("?")[0]
+        if os.path.basename(href).lower() == base:
+            return a
+    return None
+
+
+def item_scale(item, path, key):
+    a = item_asset(item, path) or item["assets"].get(key) or {}
+    rb = (a.get("raster:bands") or [{}])[0]
+    if "scale" in rb or "offset" in rb:
+        return rb.get("scale", 1.0), rb.get("offset", 0.0)
+    return None
+
+
+def landsat_sr_rule(scene, sr):
+    """Scale and offset of the surface reflectance bands, with the evidence: STAC item, MTL, then the names."""
+    item, mtl, info = scene["item"], scene["mtl"], scene["info"]
+    fam = scene["family"]
+    if item:
+        n, p = sorted(sr.items())[0]
+        key = ROLES.get(fam or "oli", {}).get(n, f"SR_B{n}")
+        got = item_scale(item, p, key)
+        if got:
+            return rule(got[0], got[1], "documented", [
+                f"{item['file']} ({item.get('id', 'STAC item')}): raster:bands declares scale {got[0]:g} and offset "
+                f"{got[1]:g} for {os.path.basename(p)}."])
+    if mtl:
+        n = sorted(sr)[0]
+        g2 = "LEVEL2_SURFACE_REFLECTANCE_PARAMETERS"
+        m, a = mtl_float(mtl, f"REFLECTANCE_MULT_BAND_{n}", g2), mtl_float(mtl, f"REFLECTANCE_ADD_BAND_{n}", g2)
+        if m is not None and a is not None:
+            ev = [f"{mtl['file']}, group {g2}: REFLECTANCE_MULT_BAND_{n} = {m:g}, REFLECTANCE_ADD_BAND_{n} = {a:g}."]
+            g1 = "LEVEL1_RADIOMETRIC_RESCALING"
+            m1, a1 = mtl_float(mtl, f"REFLECTANCE_MULT_BAND_{n}", g1), mtl_float(mtl, f"REFLECTANCE_ADD_BAND_{n}", g1)
+            if m1 is not None and (m1, a1) != (m, a):
+                ev.append(f"The same file also gives {m1:g} and {a1:g} under {g1}: those are for the Level 1 "
+                          "product (top of atmosphere), not for these SR_ files. Do not use them here.")
+            return rule(m, a, "documented", ev)
+    c1 = info.get("collection") == 1 or any("SR_BAND" in os.path.basename(p).upper() for p in sr.values())
+    if c1:
+        return rule(C1_SCALE, 0.0, "likely", [
+            "No metadata, but the names are those of Collection 1 (sr_band, or _01_ in the product id): reflectance "
+            "= value x 0.0001. Collection 1 was retired at the end of 2022; do not mix it with Collection 2 in one "
+            "series without converting it."])
+    how = "the product id says Collection 2 level 2" if info.get("collection") == 2 else \
+        "the band names (SR_B...) are those of Collection 2 level 2"
+    return rule(LS_SCALE, LS_OFFSET, "likely", [
+        f"No metadata, but {how}: reflectance = value x 0.0000275 - 0.2 for every SR_ band. Get the _MTL file to "
+        "confirm."])
+
+
+def ls_stats(values, scale, offset, already):
+    v = values[np.isfinite(values)]
+    if v.size == 0:
+        return None
+    r = v if already else v * scale + offset
+    return {"n": int(v.size), "raw median": float(np.median(v)), "median": float(np.median(r)),
+            "negative %": 100.0 * (r < 0).mean(), "above 1 %": 100.0 * (r > 1).mean()}
+
+
+def judge_landsat(stats, r, roles, already):
+    """(status after the pixels, lines) for the surface reflectance bands. A wrong scale moves the medians of every
+    band; haze, cloud and dark ground only make some pixels negative, so the medians decide."""
+    vis = {b: s for b, s in stats.items() if roles.get(b) in ("blue", "green", "red")} or stats
+    worst = max(vis, key=lambda b: vis[b]["negative %"])
+    neg, med = vis[worst]["negative %"], max(s["median"] for s in vis.values())
+    low = min(vis, key=lambda b: vis[b]["median"])
+    if already and vis[low]["median"] < -0.1:
+        return "contradicted", [
+            f"WARNING the values are floats near -0.2 (median of {low} {vis[low]['median']:.3f}): the formula "
+            "value x 0.0000275 - 0.2 seems to have been applied twice. Go back to the raw values or to the "
+            "reflectance file, and check before computing anything."]
+    if vis[low]["median"] >= 0 and med <= 0.8:
+        lines = [f"The pixels agree: with this formula the visible medians are {vis[low]['median']:.3f} to {med:.3f}."]
+        if neg > LS_BAD:
+            lines.append(f"{neg:.1f} % of {worst} is still negative: haze, cloud or very dark ground, not the formula. "
+                         "Mask them (QA_PIXEL) rather than clamping them to 0.")
+        return r["status"], lines
+    raw = vis[low]["raw median"]
+    if already:
+        hint = "the values do not behave like surface reflectance"
+    elif r["scale"] > 0.00005 and raw > 7273:
+        hint = (f"raw values this high (median {raw:.0f}) look like Collection 2 level 2, where 7273 is "
+                "reflectance 0: use value x 0.0000275 - 0.2")
+    elif r["scale"] < 0.00005 and raw < 7273:
+        hint = (f"raw values this low (median {raw:.0f}) are below 7273, the Collection 2 value of reflectance 0: "
+                "they look like a product scaled by 0.0001 (Collection 1, or another tool's export)")
+    else:
+        hint = "the values do not match this formula"
+    return "contradicted", [
+        f"WARNING with this formula the median of {low} is {vis[low]['median']:.3f} and the highest visible median "
+        f"{med:.3f} ({neg:.1f} % of {worst} negative): {hint}. Find out where the files come from before computing "
+        "anything."]
+
+
+def qa_pixel_shares(path, area):
+    """Shares of the Collection 2 QA_PIXEL bits over the pixels that are not fill."""
+    a = read_band(path, area)[0]
+    v = a[np.isfinite(a)].astype("int64")
+    v = v[(v & 1) == 0]                                   # bit 0: fill
+    if v.size == 0:
+        return None
+    bit = lambda k: 100.0 * ((v >> k) & 1).mean()          # noqa: E731
+    masked = 100.0 * (((v >> 1) | (v >> 3) | (v >> 4)) & 1).mean()
+    return {"dilated": bit(1), "cirrus": bit(2), "cloud": bit(3), "shadow": bit(4), "snow": bit(5),
+            "water": bit(7), "masked": masked}
+
+
+def missing_share(path, area):
+    """% of the area (or the scene) with no data in a band, and whether an area was used."""
+    a, grid, _ = read_band(path)
+    inside = area_mask(area, grid["gt"], grid["wkt"], grid["shape"]) if area else np.ones(grid["shape"], bool)
+    if not inside.any():
+        return None
+    return 100.0 * (~np.isfinite(a[inside])).mean()
+
+
+def landsat_scenes(files, mtls, items):
+    """Groups Landsat files into scenes (product id, else date) and attaches each scene's MTL and STAC item."""
+    scenes = {}
+    for p in files:
+        name = os.path.basename(p)
+        info = landsat_id(name)
+        key = (info.get("sat"), info.get("path"), info.get("row"), info.get("date") or date_of(name))
+        sc = scenes.setdefault(key, {"files": {}, "info": info, "date": key[3], "mtl": None, "item": None})
+        sc["files"][p] = landsat_part(name)
+    for m in mtls:
+        mi = landsat_id(mtl_get(m, "LANDSAT_PRODUCT_ID") or m["file"])
+        md = mi.get("date") or mtl_get(m, "DATE_ACQUIRED")
+        for key, sc in scenes.items():
+            if (mi and sc["info"] and (mi["sat"], mi["path"], mi["row"], mi["date"]) == key) or \
+                    (not sc["info"] and same_date(md, sc["date"])) or (len(scenes) == 1 and len(mtls) == 1):
+                sc["mtl"] = sc["mtl"] or m
+    for it in items:
+        idate = str(it["properties"].get("datetime", ""))[:10]
+        for sc in scenes.values():
+            names = [os.path.basename(p) for p in sc["files"]]
+            if any(it.get("id", "\0") in n for n in names) or any(item_asset(it, p) for p in sc["files"]) or \
+                    same_date(idate, sc["date"]) or (len(scenes) == 1 and len(items) == 1):
+                sc["item"] = sc["item"] or it
+    for sc in scenes.values():
+        sat, how = sc["info"].get("sat"), "product id"
+        if sat is None and sc["mtl"]:
+            m = LS_SAT.search(mtl_get(sc["mtl"], "SPACECRAFT_ID") or "")
+            sat, how = (int(m.group(1)), sc["mtl"]["file"]) if m else (None, how)
+        if sat is None and sc["item"]:
+            m = LS_SAT.search(str(sc["item"]["properties"].get("platform", "")))
+            sat, how = (int(m.group(1)), sc["item"]["file"]) if m else (None, how)
+        if sat is None:
+            m = next((LS_SAT.search(os.path.basename(p)) for p in sc["files"] if LS_SAT.search(os.path.basename(p))),
+                     None)
+            sat, how = (int(m.group(1)), "file names") if m else (None, how)
+        parts = [v for v in sc["files"].values() if v]
+        if sat is None and any(v in (("sr", 6), ("st", 10)) for v in parts):
+            sc["family"], sc["how"] = "oli", "bands (SR_B6 or ST_B10 exist only on Landsat 8 and 9)"
+        elif sat is None and ("st", 6) in parts:
+            sc["family"], sc["how"] = "tm", "bands (ST_B6 exists only on Landsat 4 to 7)"
+        else:
+            sc["family"], sc["how"] = FAMILY.get(sat), how
+        sc["sat"] = sat
+        sc["date"] = sc["date"] or (mtl_get(sc["mtl"], "DATE_ACQUIRED") if sc["mtl"] else None)
+    return scenes
+
+
+def check_landsat_scene(sc, area, mask_out):
+    say = print
+    info, fam, sat, mtl, item = sc["info"], sc["family"], sc["sat"], sc["mtl"], sc["item"]
+    sr = {v[1]: p for p, v in sc["files"].items() if v and v[0] == "sr"}
+    st = {v[1]: p for p, v in sc["files"].items() if v and v[0] == "st"}
+    qa = [p for p, v in sc["files"].items() if v and v[0] == "qa"]
+    l1 = {v[1]: p for p, v in sc["files"].items() if v and v[0] == "l1"}
+    level = info.get("level") or (mtl_get(mtl, "PROCESSING_LEVEL") if mtl else None) or "L1"
+    coll = info.get("collection") or (int(float(mtl_get(mtl, "COLLECTION_NUMBER"))) if mtl and
+                                      mtl_get(mtl, "COLLECTION_NUMBER") else None)
+    what = SENSOR.get(sat) or {"oli": "Landsat 8 or 9", "tm": "Landsat 4 to 7"}.get(fam, "satellite unknown")
+    where = f", path {info['path']} row {info['row']}" if info else ""
+    say(f"\n== Landsat scene {sc['date'] or '(no date in the names)'}{where}: {what}, "
+        f"{'Collection ' + str(coll) + ' ' if coll else ''}{'level 1 (' + level + ')' if l1 and not sr else 'level 2'}")
+    for p in sorted(sc["files"]):
+        say(f"  file      {os.path.basename(p)}")
+    for src, label in ((mtl, "metadata"), (item, "STAC item")):
+        if src:
+            say(f"  {label:9} {src['file']}")
+
+    # which band is which
+    roles = ROLES.get(fam, {})
+    nums = sorted(set(sr) | set(l1))
+    pre = "SR_B" if sr else "B"
+    if nums and roles:
+        say(f"  bands     {', '.join(f'{pre}{n} ' + ROLE_TXT.get(roles.get(n), '(none)') for n in nums)} "
+            f"({'Landsat 8/9' if fam == 'oli' else 'Landsat 4-7'} numbering, from the {sc['how']})")
+        red, nir = (4, 5) if fam == "oli" else (3, 4)
+        other = "(SR_B4 - SR_B3) / (SR_B4 + SR_B3) on Landsat 4-7" if fam == "oli" else \
+            "(SR_B5 - SR_B4) / (SR_B5 + SR_B4) on Landsat 8/9"
+        say(f"  {'':9} NDVI here = ({pre}{nir} - {pre}{red}) / ({pre}{nir} + {pre}{red}); the same index is "
+            f"{other.replace('SR_B', pre)}.")
+    elif nums:
+        say("  WARNING the satellite is not in the names, the metadata or the bands: on Landsat 8/9 B4 is red and B5 "
+            "near infrared, on Landsat 4-7 B3 is red and B4 near infrared. Find out which before computing an index.")
+
+    def stripes():
+        if sat == 7 and sc["date"] and len(sc["date"]) == 10 and datetime.date.fromisoformat(sc["date"]) >= SLC_OFF:
+            ref = sr.get(3) or l1.get(3) or (sorted(sr.values()) or sorted(l1.values()) or [None])[0]
+            miss = missing_share(ref, area) if ref else None
+            txt = f": {miss:.1f} % of {'the area' if area else 'the scene'} has no data in {os.path.basename(ref)}" \
+                if miss is not None else ""
+            say(f"  stripes   Landsat 7 after 31 May 2003 (scan line corrector off){txt}. Those stripes are nodata: "
+                "keep them out of every mean and share, and report how much of the area was missing.")
+
+    # level 1
+    if l1 and not sr:
+        sun = mtl_float(mtl, "SUN_ELEVATION")
+        n = sorted(l1)[0]
+        g1 = "LEVEL1_RADIOMETRIC_RESCALING"
+        m, a = mtl_float(mtl, f"REFLECTANCE_MULT_BAND_{n}", g1), mtl_float(mtl, f"REFLECTANCE_ADD_BAND_{n}", g1)
+        if m is not None and a is not None and sun is not None:
+            say(f"  formula   top-of-atmosphere reflectance = (value x {m:g} {'-' if a < 0 else '+'} {abs(a):g}) / "
+                f"sin({sun:.2f} deg)   (documented: {mtl['file']}, {g1} and SUN_ELEVATION)")
+        else:
+            say("  formula   top-of-atmosphere reflectance = (value x REFLECTANCE_MULT_BAND_n + REFLECTANCE_ADD_BAND_n)"
+                " / sin(SUN_ELEVATION), all from the _MTL file, which is not here: get it.")
+        say(f"  {'':9} Level 1 is top of atmosphere, not surface reflectance: fine for one map, but values compared "
+            "across dates or sensors need Level 2 (L2SP). Thermal bands of Level 1 are radiance, not temperature.")
+        stripes()
+        return
+
+    # surface reflectance
+    status = None
+    if sr:
+        data = {f"SR_B{n}": read_band(p, area) for n, p in sorted(sr.items())}
+        named = {f"SR_B{n}": roles.get(n) for n in sr}
+        floats = [b for b, (_, _, f) in data.items() if f]
+        already = bool(floats) and all(np.nanpercentile(data[b][0], 99) <= 2
+                                       for b in floats if np.isfinite(data[b][0]).any())
+        if already:
+            r = rule(1.0, 0.0, "already reflectance", ["The values are floats below 2: already reflectance, no scale "
+                                                       "or offset to apply."])
+        else:
+            r = landsat_sr_rule(sc, sr)
+        clear, basis = None, "all valid pixels"
+        if qa and coll != 1 and "PIXEL_QA" not in os.path.basename(qa[0]).upper():
+            q, qgrid, _ = read_band(qa[0], area)
+            if all(d[1]["shape"] == qgrid["shape"] for d in data.values()):
+                ok = np.isfinite(q)
+                c = ok & ((np.where(ok, q, 1).astype("int64") & 0b11011) == 0)     # bits 0, 1, 3 and 4 all 0
+                if c.sum() >= 100:
+                    clear, basis = c, f"clear pixels only ({100.0 * c.sum() / max(ok.sum(), 1):.1f} %, by QA_PIXEL)"
+                else:
+                    basis = "all valid pixels: QA_PIXEL leaves fewer than 100 clear ones"
+        stats = {b: ls_stats(a if clear is None else np.where(clear, a, np.nan), r["scale"], r["offset"], already)
+                 for b, (a, _, _) in data.items()}
+        stats = {b: s for b, s in stats.items() if s}
+        if not stats:
+            say("  WARNING no valid pixel (inside the area)")
+            return
+        status, lines = judge_landsat(stats, r, named, already)
+        say(f"  formula   {formula_text(r['scale'], r['offset']) if not already else 'values are reflectance'}"
+            f"   ({status})")
+        for i, e in enumerate(r["evidence"]):
+            say(f"  {'evidence' if i == 0 else '':9} - {e}")
+        say(f"  pixels    {'band':6} {'median':>7} {'negative':>9}   (with the formula above, {basis})")
+        for b, s in stats.items():
+            say(f"            {b:6} {s['median']:7.3f} {s['negative %']:7.1f} %")
+        for line in lines:
+            say(f"  {'':9} {line}")
+
+    # surface temperature
+    for n, p in sorted(st.items()):
+        a = read_band(p, area)
+        v = a[0][np.isfinite(a[0])]
+        if v.size == 0:
+            continue
+        if a[2] and np.median(v) < 400:
+            med = float(np.median(v))
+            if 200 < med < 350:
+                say(f"  temp      ST_B{n}: floats with median {med:.1f}: kelvin. Subtract 273.15 for degrees C "
+                    f"(median {med - 273.15:.1f} C).")
+            elif -60 < med < 80:
+                say(f"  temp      ST_B{n}: floats with median {med:.1f}: already degrees C. Do not subtract 273.15 "
+                    "again.")
+            else:
+                say(f"  WARNING ST_B{n}: floats with median {med:.1f}, neither kelvin nor degrees C: check how the "
+                    "file was made.")
+            continue
+        g = "LEVEL2_SURFACE_TEMPERATURE_PARAMETERS"
+        got = item_scale(item, p, "lwir11" if n == 10 else "lwir") if item else None
+        m = got or ((mtl_float(mtl, f"TEMPERATURE_MULT_BAND_ST_B{n}", g),
+                     mtl_float(mtl, f"TEMPERATURE_ADD_BAND_ST_B{n}", g)) if mtl else (None, None))
+        src = item["file"] if got else (mtl["file"] if m[0] is not None else "the Collection 2 standard")
+        sc_, off = (m if m[0] is not None else (ST_SCALE, ST_OFFSET))
+        k = float(np.median(v)) * sc_ + off
+        say(f"  temp      ST_B{n}: kelvin = value x {sc_:g} + {off:g} ({src}); median {k:.1f} K = {k - 273.15:.1f} C. "
+            "Report degrees C, and mask clouds first: cloud tops read far too cold.")
+        if not 220 < k < 345:
+            say(f"  WARNING a median surface temperature of {k:.1f} K is not plausible: check the formula and the "
+                "file.")
+
+    # clouds
+    tile = []
+    if item and item["properties"].get("eo:cloud_cover") is not None:
+        tile.append(f"{item['file']} gives {float(item['properties']['eo:cloud_cover']):.1f} %")
+    cc = mtl_float(mtl, "CLOUD_COVER") if mtl else None
+    if cc is not None:
+        land = mtl_float(mtl, "CLOUD_COVER_LAND")
+        tile.append(f"{mtl['file']} gives {cc:.1f} %" + (f" ({land:.1f} % over land)" if land is not None else ""))
+    tile_txt = (" and ".join(tile) + " cloud for the whole scene (about 185 km across), not for this area.") \
+        if tile else ""
+    tile_figs = [cc] if cc is not None else []
+    if item and item["properties"].get("eo:cloud_cover") is not None:
+        tile_figs.append(float(item["properties"]["eo:cloud_cover"]))
+    tile_max = max(tile_figs, default=None)
+    within = " inside the area" if area else ""
+    if qa and (coll == 1 or "PIXEL_QA" in os.path.basename(qa[0]).upper()):
+        say(f"  clouds    {os.path.basename(qa[0])} is the Collection 1 mask: its bits are not those of Collection 2 "
+            "(cloud is bit 5 there). Read its own guide before masking.")
+    elif qa:
+        s = qa_pixel_shares(qa[0], area)
+        if s:
+            say(f"  clouds    QA_PIXEL{within}: cloud (bit 3) {s['cloud']:.1f} %, dilated cloud (bit 1) "
+                f"{s['dilated']:.1f} %, shadow (bit 4) {s['shadow']:.1f} %, snow (bit 5) {s['snow']:.1f} %"
+                + (f", cirrus (bit 2) {s['cirrus']:.1f} %" if fam == "oli" else "") + ".")
+            say(f"  {'':9} Keep pixels where bits 0, 1, 3 and 4 are all 0 (test the bits, not whole values): that "
+                f"removes {s['masked']:.1f} % here.")
+            if s["masked"] >= 50:
+                say(f"  WARNING QA_PIXEL flags {s['masked']:.1f} % {'of the area' if area else 'of the scene'}: this "
+                    "date is mostly unusable. Take another date, or report how few pixels the result rests on.")
+    elif sr and status == "contradicted":
+        say("  clouds    no QA_PIXEL band, and no cloud estimate while the formula is in doubt: settle it first.")
+    else:
+        blue, red = (2, 4) if fam == "oli" else (1, 3)
+        if sr and blue in sr and red in sr and fam:
+            b_, r_ = data[f"SR_B{blue}"], data[f"SR_B{red}"]
+            if b_[1]["shape"] == r_[1]["shape"]:
+                k = (1.0, 0.0) if already else (r["scale"], r["offset"])
+                bl, rd = b_[0] * k[0] + k[1], r_[0] * k[0] + k[1]
+                valid = np.isfinite(bl) & np.isfinite(rd)
+                cloud = np.zeros(bl.shape, bool)
+                cloud[valid] = hot_clouds(bl[valid], rd[valid])
+                share = 100.0 * cloud[valid].mean() if valid.any() else 0.0
+                test = f"Fmask haze test on SR_B{blue} and SR_B{red}"
+                if share > CLOUD_SHARE:
+                    say(f"  WARNING no QA_PIXEL band, and {share:.1f} % {'of the area' if area else 'of the scene'} "
+                        f"looks like cloud ({test}). A lower bound: get QA_PIXEL, or mask with this estimate and say "
+                        "so.")
+                elif tile_max is not None and tile_max >= 20:
+                    say(f"  WARNING no QA_PIXEL band; the haze test finds {share:.1f} % cloud here, but the metadata "
+                        f"gives {tile_max:.1f} % for the scene. Thin cloud and cirrus pass this test: get QA_PIXEL "
+                        "before averaging this date.")
+                else:
+                    say(f"  clouds    no QA_PIXEL band; {share:.1f} % {'of the area' if area else 'of the scene'} "
+                        f"looks like cloud ({test}). Thin cloud and shadows are missed: look at the scene too.")
+                if mask_out:
+                    if b_[1]["decimated"]:
+                        say("  mask      not written: the bands are too large; clip them to the area first, then "
+                            "rerun.")
+                    else:
+                        write_mask(mask_out, cloud, valid, b_[1])
+                        say(f"  mask      {mask_out} (1 = likely cloud, 0 = clear, 255 = no data)")
+            else:
+                say("  clouds    no QA_PIXEL band, and the blue and red bands are on different grids: no estimate.")
+        elif sr and not fam:
+            say("  clouds    no QA_PIXEL band, and with the satellite unknown the blue and red bands cannot be picked "
+                "for a cloud estimate: get QA_PIXEL before averaging.")
+        else:
+            say("  clouds    no QA_PIXEL band and no blue and red band to estimate clouds from: get QA_PIXEL "
+                "before averaging.")
+    if tile_txt:
+        say(f"  {'':9} {tile_txt}")
+
+    stripes()
+
+
+def check_landsat(files, mtls, items, area, mask_out):
+    scenes = landsat_scenes(files, mtls, items)
+    if not scenes:
+        if mtls:
+            print("\nLandsat metadata found (" + ", ".join(m["file"] for m in mtls) + ") but no Landsat band.")
+        return
+    fams = {sc["family"] for sc in scenes.values() if sc["family"]}
+    colls = {sc["info"].get("collection") for sc in scenes.values() if sc["info"].get("collection")}
+    if fams == {"oli", "tm"}:
+        print("\nWARNING the folder mixes Landsat 8/9 and Landsat 4-7 scenes: band numbers differ (red is SR_B4 on "
+              "8/9 and SR_B3 on 4-7), and the sensors' reflectances differ slightly. Map the bands scene by scene, "
+              "and for a trend across sensors harmonise them (Roy et al. 2016) or show the trend on each sensor alone.")
+    if colls == {1, 2}:
+        print("\nWARNING the folder mixes Collection 1 and Collection 2: their scale factors differ (0.0001 against "
+              "0.0000275 - 0.2). Convert both to reflectance before comparing them.")
+    for key in sorted(scenes, key=lambda k: (k[3] or "", str(k[0]))):
+        sc = scenes[key]
+        out = mask_out
+        if out and len(scenes) > 1:
+            stem, ext = os.path.splitext(out)
+            out = f"{stem}_{sc['date'] or 'nodate'}{'_L' + str(sc['sat']) if sc['sat'] else ''}{ext or '.tif'}"
+        check_landsat_scene(sc, area, out)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("folder")
@@ -520,13 +1044,16 @@ def main(argv=None):
     if not os.path.isdir(a.folder):
         sys.exit(f"ERROR not a folder: {a.folder}")
 
-    files, items, mtds, landsat, s2_meta = {}, [], [], [], None
+    files, items, mtds, s2_meta = {}, [], [], None
+    ls_files, ls_mtls, ls_items = [], [], []
     for d, _, fs in sorted(os.walk(a.folder)):
         for fn in sorted(fs):
             p = os.path.join(d, fn)
             ext = os.path.splitext(fn)[1].lower()
-            if LANDSAT_RE.search(fn):
-                landsat.append(p)
+            if LS_MTL.search(fn):
+                ls_mtls.append(read_mtl(p))
+            elif ext in RASTERS and is_landsat(fn):
+                ls_files.append(p)
             elif ext in RASTERS:
                 files[p] = band_of(fn)
             elif fn == "s2_metadata.json":
@@ -534,28 +1061,31 @@ def main(argv=None):
             elif ext == ".json":
                 it = read_item(p)
                 if it:
-                    items.append(it)
+                    (ls_items if is_landsat_item(it) else items).append(it)
             elif ext == ".xml" and fn.upper().startswith(("MTD_MSIL2A", "MTD_MSIL1C")):
                 mtds.append(read_mtd(p))
 
     print(f"Imagery check: {a.folder}")
     if a.area:
         print(f"Area: {a.area} (pixel and cloud figures are measured inside it)")
-    if landsat:
-        print("\nLandsat files (not checked here): " + ", ".join(os.path.basename(p) for p in landsat[:4]) +
-              ("..." if len(landsat) > 4 else ""))
-        print("  Collection 2 level 2: reflectance = value x 0.0000275 - 0.2, surface temperature (K) = value x "
-              "0.00341802 + 149.0. Read the factors from the _MTL file.")
     unknown = [p for p, b in files.items() if b is None]
     if unknown:
         print("\nNot recognised as a band (ignored): " + ", ".join(os.path.basename(p) for p in unknown))
+    aux = [p for p in ls_files if (landsat_part(p) or ("aux",))[0] == "aux"]
+    if aux:
+        print("\nLandsat files not checked (auxiliary, or not a band): " + ", ".join(os.path.basename(p) for p in aux))
+    if ls_files or ls_mtls:
+        check_landsat([p for p in ls_files if p not in aux], ls_mtls, ls_items, a.area, a.mask_out)
 
     groups = {}
     for p, b in files.items():
         if b is not None:
             groups.setdefault(date_of(os.path.basename(p)), {})[p] = b
     if not groups:
-        print("\nNo Sentinel-2 band found.")
+        if ls_files:
+            print("\nWrite the formula, its evidence and the cloud figure into the plan and the work report.")
+        else:
+            print("\nNo Sentinel-2 or Landsat band found.")
         return
     if len(groups) > 1 and None in groups:
         print("\nWARNING some files have a date in their name and others do not: check that they belong together.")
