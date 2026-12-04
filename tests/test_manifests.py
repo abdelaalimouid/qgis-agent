@@ -38,3 +38,19 @@ def test_skill_files_referenced_in_skill_md_exist():
     text = (ROOT / "skills" / "qgis-agent" / "SKILL.md").read_text(encoding="utf-8")
     for rel in set(re.findall(r"`((?:scripts|references|assets)/[\w.\-]+)`", text)):
         assert (ROOT / "skills" / "qgis-agent" / rel).exists(), rel
+
+
+def test_files_linked_as_latest_downloads_are_attached_to_releases():
+    """The website and README link to releases/latest/download/<file>: the release workflow must attach each of
+    those files, or the link breaks with the next release (the guide was missing from 1.2.0 to 1.3.0)."""
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    create = next(line for line in workflow.splitlines() if "gh release create" in line)
+    attached = {p.split("/")[-1] for p in create.split() if "." in p and not p.startswith(("-", '"', "$"))}
+    linked = set()
+    for page in ("site/index.html", "README.md"):
+        linked |= set(re.findall(r"releases/latest/download/([\w.-]+)", (ROOT / page).read_text(encoding="utf-8")))
+    assert linked, "no latest-download link found: update this test"
+    assert linked <= attached, f"linked but not attached by release.yml: {sorted(linked - attached)}"
+    for p in create.split():
+        if p.startswith("docs/"):
+            assert (ROOT / p).is_file(), f"release.yml attaches {p}, which is not in the repository"
