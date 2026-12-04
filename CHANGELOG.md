@@ -4,6 +4,10 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
+### Added
+- `scripts/trend.py`: the trend of an index over years (Theil–Sen slope, Mann–Kendall test, in float64), one value per year from any number of dates, an optional season, and a check against rainfall (RESTREND: residual trend, R², share of the trend that rainfall predicts). It warns about partial years, values outside the index's range and mixed grids.
+- Rules for time series (like with like, partial years, rainfall before "recovery", sensor drift) and for Landsat Collection 2 level 2 (reflectance and surface-temperature scaling, QA_PIXEL mask) in `SKILL.md` and `references/remote_sensing.md`.
+
 ## [1.2.1] - 2026-12-04
 
 ### Added
