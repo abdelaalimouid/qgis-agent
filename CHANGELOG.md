@@ -2,11 +2,17 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-04
+
+Time series and Landsat. An agent can now measure a trend over years with its significance and a rainfall check, and check a Landsat folder before computing anything.
 
 ### Added
 - `scripts/trend.py`: the trend of an index over years (Theil–Sen slope, Mann–Kendall test, in float64), one value per year from any number of dates, an optional season, and a check against rainfall (RESTREND: residual trend, R², share of the trend that rainfall predicts). It warns about partial years, values outside the index's range and mixed grids.
 - Rules for time series (like with like, partial years, rainfall before "recovery", sensor drift) and for Landsat Collection 2 level 2 (reflectance and surface-temperature scaling, QA_PIXEL mask) in `SKILL.md` and `references/remote_sensing.md`.
+- `check_imagery.py` checks Landsat folders (Collection 2, level 2 or level 1). It reads the `_MTL` file (`.txt`, `.json` or `.xml`) or a STAC item, and takes the level 2 factors, not the level 1 factors that the same `_MTL` file also lists. It says which band is red and which is near infrared on that satellite (B4 and B5 on Landsat 8/9, B3 and B4 on Landsat 4–7) and warns when a folder mixes them or when the satellite is unknown. It tests the formula on clear pixels (a value scaled by 0.0001 under Collection 2 names, or a formula applied twice), gives surface temperature in °C, reads `QA_PIXEL` bit by bit, estimates clouds when it is missing, and measures the stripes of Landsat 7 after May 2003.
+
+### Changed
+- Pushing the same version tag twice no longer fails the release workflow: the second run waits for the first and stops when the release exists.
 
 ## [1.2.1] - 2026-12-04
 

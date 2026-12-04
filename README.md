@@ -107,7 +107,7 @@ Everything is in [`skills/qgis-agent/`](skills/qgis-agent):
 | `scripts/check_data.py` | Inventory and checks of rasters and vectors |
 | `scripts/check_project.py` | Reopens a .qgz project from scratch and lists what it really contains |
 | `scripts/trend.py` | Trend of an index over years, its significance, and a check against rainfall |
-| `scripts/check_imagery.py` | Checks Sentinel-2 bands already in a folder: reflectance formula and evidence, clouds without a mask band |
+| `scripts/check_imagery.py` | Checks Sentinel-2 or Landsat bands already in a folder: reflectance formula and evidence, which band is which, clouds with or without a mask band, Landsat 7 stripes |
 | `references/` | Tested PyQGIS recipes, bands and indices, work report template |
 | `assets/` | Project rules and request templates |
 
@@ -119,6 +119,8 @@ Everything is in [`skills/qgis-agent/`](skills/qgis-agent):
 - The Sentinel-2 bands downloaded by the skill match those of a reference project (Ifrane forest) pixel for pixel.
 - With the image host blocked, the scripts stop with a clear message, and the mirror collection gives the same reflectance as the default one (difference below 0.0000001). An earlier test agent that worked around a blocked host with its own code subtracted the offset twice; version 1.0.1 makes the scripts and the rules close that gap.
 - `check_imagery.py` was run on real Sentinel-2 folders: a mirror download with its STAC item, ESA products with their metadata, the same bands renamed with no metadata (2019 and 2023), and a cloudy forest scene with and without its SCL band. It prints the right formula for each, rules the offset out from the 2019 pixels, and says when bright ground leaves the pixels unable to confirm a formula. Without the SCL band, it flags the cloudy scene: 20 % cloud found, against 30 % cloud and 7 % shadow in the SCL.
+- Its Landsat checks were run on real Collection 2 scenes of the Draa valley: Landsat 8 (2024) and Landsat 7 (2010) with their `_MTL` files and STAC items, the same bands with no metadata and renamed with no product id, and a Landsat 9 scene under thin cloud (62 %) with and without `QA_PIXEL`. It gives the documented formula and the band numbering of each satellite, measures the Landsat 7 stripes (38 % of the clip), and without `QA_PIXEL` warns that the metadata's cloud figure is far above what the haze test finds. A first version called the hazy scene's formula wrong (a third of its blue band is negative under haze); the pixel test now rests on medians and on clear pixels only.
+- A fresh agent with version 1.3 received two real Landsat scenes of the Draa valley (Landsat 7 in 2010, Landsat 8 in 2024) and was asked for the mean NDVI of each date and the change. It ran `check_imagery.py` on both, took red and near infrared from B3 and B4 on Landsat 7 and from B4 and B5 on Landsat 8, masked with `QA_PIXEL`, and left the Landsat 7 stripes (38 % of the area) out of the mean: 0.1133 and 0.1131, the same as an independent calculation. Reading the Landsat 8 bands with Landsat 7 numbers would have given 0.170, and counting the stripes as zeros 0.071: each would have shown a change that is not there. This is one run, not a study.
 - The Windows job caught a real problem: QGIS's Windows launcher leaves the Processing plugin off the Python path. The step template now adds it. A first hands-on report from a Windows user is still welcome in the [Issues](https://github.com/abdelaalimouid/qgis-agent/issues).
 
 ## Contributing
@@ -133,7 +135,7 @@ The guide [Working with an AI agent in QGIS](docs/qgis-agent-guide.pdf) (10 page
 
 If this skill helps with a report or a paper, please cite it ("Cite this repository" button on the right):
 
-> Mouid, A. (2026). *qgis-agent: an agent skill for working in QGIS* (version 1.2.1) [software]. https://github.com/abdelaalimouid/qgis-agent
+> Mouid, A. (2026). *qgis-agent: an agent skill for working in QGIS* (version 1.3.0) [software]. https://github.com/abdelaalimouid/qgis-agent
 
 ## Author
 

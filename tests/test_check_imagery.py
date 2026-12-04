@@ -160,13 +160,6 @@ def test_reflectance_file_with_a_clamped_double_offset_is_flagged(tmp_path):
     assert "WARNING 20.0 % of B04 is zero or negative" in check(tmp_path)
 
 
-def test_landsat_files_are_pointed_to_their_own_rule(tmp_path):
-    make_raster(tmp_path / "LC08_L2SP_201039_20230830_02_T1_SR_B4.TIF", bright())
-    out = check(tmp_path)
-    assert "Landsat files (not checked here)" in out
-    assert "0.0000275" in out
-
-
 # ---------- clouds ----------
 
 def cloudy_scene(folder, share_rows=12):
