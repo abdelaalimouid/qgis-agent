@@ -1,6 +1,6 @@
 ---
 name: qgis-agent
-description: A working method for driving QGIS (PyQGIS, processing algorithms, GDAL) on any GIS or remote sensing task, from scoping the request to a factual work report and, on request, a written report or paper draft. Use it whenever a request involves QGIS or geographic data, in any language and even if QGIS is not named - .qgz or .qgs projects, rasters or vectors (GeoTIFF, GeoPackage, shapefile, GeoJSON), Sentinel-2 or Landsat imagery, spectral indices (NDVI, NDMI, NBR, MNDWI, NDBI, SAVI), reprojection, clipping, classification, class areas, zonal statistics, maps and print layouts, GIS or remote sensing coursework, research and professional work.
+description: A working method for driving QGIS (PyQGIS, processing algorithms, GDAL) on any GIS or remote sensing task, from scoping the request to a factual work report and, on request, a written report or paper draft. Use it whenever a request involves QGIS or geographic data, in any language and even if QGIS is not named - .qgz or .qgs projects, rasters or vectors (GeoTIFF, GeoPackage, shapefile, GeoJSON), Sentinel-2 or Landsat imagery, spectral indices (NDVI, NDMI, NBR, MNDWI, NDBI, SAVI), reprojection, clipping, classification, class areas, zonal statistics, time series and trends, maps and print layouts, GIS or remote sensing coursework, research and professional work.
 ---
 
 # Working in QGIS as an agent
@@ -76,6 +76,15 @@ Satellite imagery rules, to apply in every plan (details in `references/remote_s
   - No metadata: level 2A bands acquired after 25 January 2022 carry the −1000 offset. Assume it, say so in the plan and the report, and check the raw values: if more than 1 % of a visible band is below 1000, those pixels would come out negative, so the offset is already applied or absent; ask where the files come from. For older dates it depends on the processing (the reprocessed archive has the offset): the raw values may rule it out, otherwise ask.
 - Sanity check before computing indices: with the chosen formula, almost no pixel of a visible band (B02, B03, B04) should be negative. Dark targets (vegetation in red and blue, water, shadow) go negative when the offset is subtracted twice. Bright ground hides the error: with no raw value below 1000, both formulas give plausible reflectance, the pixels cannot tell them apart, and only the metadata decides. A plausible result is not a check. A median visible reflectance below 0.03 over land also points to a double offset.
 - A scene without a mask band (SCL or similar) is never averaged as it is. Measure the cloud share over the area (`check_imagery.py` estimates it from B02 and B04, as a lower bound), report it with the result, and mask the clouds before giving a mean or a share: with the SCL band if you can get it, otherwise with the estimate, saying so. Without a blue band, look at a composite of the scene and ask for the mask band.
+- Landsat Collection 2 level 2: reflectance = value × 0.0000275 − 0.2; surface temperature (ST_B10 on Landsat 8/9, ST_B6 on 4–7) = value × 0.00341802 + 149.0, in kelvin (subtract 273.15 for °C). Mask fill, cloud, dilated cloud and cloud shadow with QA_PIXEL (bits 0, 1, 3 and 4). Level 1 formulas and raw values are not interchangeable with these. `check_imagery.py` checks Landsat folders too.
+- Landsat band numbers depend on the satellite: red and near infrared are B4 and B5 on Landsat 8/9, B3 and B4 on Landsat 4–7. Map them scene by scene when a series mixes satellites. Landsat 7 after May 2003 has stripes of missing data: they are nodata, never zeros in a mean; report the share of the area they cover.
+
+Time series rules, for any trend over years (details in `references/remote_sensing.md`):
+
+- Compute trends with `scripts/trend.py` (Theil–Sen slope, Mann–Kendall test, float64), not with a straight line fitted in the raster calculator.
+- Compare like with like: the same sensor, the same season every year, the same number of dates per year. A partial year (a missing season, a first year that starts in February) biases its mean: leave it out or report it. `trend.py` warns about it.
+- Before calling greening "recovery", check it against rainfall (`--rain`). Greening that rainfall does not explain is irrigation or another water source, not better land condition.
+- A very small trend over bare ground can be sensor drift. Where it matters, repeat the trend with a second sensor (Terra and Aqua, Landsat 8 and 9) and claim only what both show.
 
 Read `references/pyqgis.md` before writing PyQGIS code: tested recipes (raster calculator, discrete symbology, reclassification, zonal histogram, print layout, legend, scale bar, interface screenshots) and known pitfalls. Read `references/remote_sensing.md` as soon as satellite imagery is involved: bands, reflectance, clouds, index formulas, open data sources, licences.
 
@@ -128,6 +137,7 @@ Mention once, without insisting, the data credits (wording in `references/remote
 | `scripts/check_data.py` | Data inventory and output checks |
 | `scripts/check_project.py` | Reopen a .qgz from scratch and list what it contains |
 | `scripts/check_imagery.py` | Imagery already in a folder: reflectance formula and evidence, clouds without a mask band |
+| `scripts/trend.py` | Trend of an index over years, its significance, and a check against rainfall |
 | `scripts/s2_search.py` | Find clear Sentinel-2 dates over an area |
 | `scripts/s2_download.py` | Download bands as reflectance, for the needed extent only |
 | `references/pyqgis.md` | Before writing PyQGIS code |
