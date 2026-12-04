@@ -1,0 +1,43 @@
+name: release
+
+# Pushing a version tag (v1.2.1, ...) builds qgis-agent.zip and publishes the GitHub release,
+# with the notes taken from that version's section of CHANGELOG.md.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the plugin version
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          grep -q "\"version\": \"$v\"" .claude-plugin/plugin.json || { echo "plugin.json is not at version $v"; exit 1; }
+
+      - name: Build qgis-agent.zip
+        run: |
+          cd skills
+          zip -qr ../qgis-agent.zip qgis-agent -x '*/__pycache__/*' '*.pyc'
+          cd ..
+          unzip -l qgis-agent.zip | tail -1
+
+      - name: Write the release notes from the changelog
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" 'index($0, "## [" v "]") == 1 {f = 1; next} /^## \[/ {if (f) exit} f' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for $v"; exit 1; }
+          cat >> notes.md <<'EOF'
+
+          **Claude Code plugin users:** `claude plugin marketplace update qgis-agent` then `claude plugin update qgis-agent@qgis-agent`. **Codex and manual installs:** download `qgis-agent.zip` below and unzip it over the old folder.
+          EOF
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" qgis-agent.zip --title "qgis-agent ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag

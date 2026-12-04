@@ -4,6 +4,15 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-04
+
+### Added
+- A release workflow: pushing a version tag builds `qgis-agent.zip` and publishes the GitHub release, with its notes taken from this changelog.
+
+### Changed
+- The roadmap lists the next releases: time series and Landsat (1.3), change detection (1.4), checks of AI segmentation output (1.5), and a benchmark for GIS agents (2.0).
+- Every commit and release tag is now signed and shows as verified on GitHub. The history was re-signed on 3 December 2026, so commit IDs changed; files and release downloads did not.
+
 ## [1.2.0] - 2026-11-11
 
 Imagery that is already in the folder (sent by someone, downloaded by hand or with another tool) skipped the download scripts and their protections. With the skill installed, an agent could still subtract the Earth Search mirror's offset a second time, and average a cloudy scene that came without a mask band.
