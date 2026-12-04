@@ -1,7 +1,8 @@
 name: release
 
-# Pushing a version tag (v1.2.1, ...) builds qgis-agent.zip and publishes the GitHub release,
-# with the notes taken from that version's section of CHANGELOG.md.
+# Pushing a version tag (v1.2.1, ...) builds qgis-agent.zip and publishes the GitHub release with it and the guide
+# (docs/qgis-agent-guide.pdf), with the notes taken from that version's section of CHANGELOG.md.
+# The website links to releases/latest/download/<file>: every such file must be attached here (tests/test_manifests.py).
 on:
   push:
     tags: ["v*.*.*"]
@@ -50,4 +51,4 @@ jobs:
             echo "Release $GITHUB_REF_NAME is already published: nothing to do."
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" qgis-agent.zip --title "qgis-agent ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" qgis-agent.zip docs/qgis-agent-guide.pdf --title "qgis-agent ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
