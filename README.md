@@ -132,7 +132,7 @@ The guide [Working with an AI agent in QGIS](docs/qgis-agent-guide.pdf) (10 page
 
 If this skill helps with a report or a paper, please cite it ("Cite this repository" button on the right):
 
-> Mouid, A. (2026). *qgis-agent: an agent skill for working in QGIS* (version 1.2.0) [software]. https://github.com/abdelaalimouid/qgis-agent
+> Mouid, A. (2026). *qgis-agent: an agent skill for working in QGIS* (version 1.2.1) [software]. https://github.com/abdelaalimouid/qgis-agent
 
 ## Author
 
