@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- The guide (`qgis-agent-guide.pdf`) was missing from the releases since 1.2.0, so the website's download link was broken. The release workflow now attaches it, and a test checks that every file the website links to is attached. It was added to the 1.3.0 release by hand.
+
 ## [1.3.0] - 2026-12-04
 
 Time series and Landsat. An agent can now measure a trend over years with its significance and a rainfall check, and check a Landsat folder before computing anything.
