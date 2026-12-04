@@ -106,6 +106,7 @@ Everything is in [`skills/qgis-agent/`](skills/qgis-agent):
 | `scripts/s2_download.py` | Downloads bands as reflectance, for the needed extent only |
 | `scripts/check_data.py` | Inventory and checks of rasters and vectors |
 | `scripts/check_project.py` | Reopens a .qgz project from scratch and lists what it really contains |
+| `scripts/trend.py` | Trend of an index over years, its significance, and a check against rainfall |
 | `scripts/check_imagery.py` | Checks Sentinel-2 bands already in a folder: reflectance formula and evidence, clouds without a mask band |
 | `references/` | Tested PyQGIS recipes, bands and indices, work report template |
 | `assets/` | Project rules and request templates |
