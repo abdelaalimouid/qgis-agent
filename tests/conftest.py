@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SCRIPTS = ROOT / "skills" / "qgis-agent" / "scripts"
+SCRIPTS = ROOT / "skills" / "tellgis" / "scripts"
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
@@ -36,7 +36,7 @@ os.environ["PYTHONPATH"] = os.pathsep.join(
 
 
 def load_script(name):
-    """Imports a script from skills/qgis-agent/scripts as a module (its main() is not run)."""
+    """Imports a script from skills/tellgis/scripts as a module (its main() is not run)."""
     spec = importlib.util.spec_from_file_location(name.replace(".py", ""), SCRIPTS / name)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

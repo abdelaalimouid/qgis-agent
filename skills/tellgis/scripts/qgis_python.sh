@@ -7,7 +7,7 @@
 #   2. the python3 on PATH, if it imports qgis.core (conda-forge or OSGeo4W environment, Linux packages)
 #   3. macOS: the QGIS app in /Applications (QGIS_APP=/Applications/QGIS-LTR.app picks a specific one)
 #   4. Linux: /usr/bin/python3 with the system QGIS
-# On Windows, use python-qgis.bat (or python-qgis-ltr.bat) from the QGIS bin folder, or a conda environment.
+# On Windows, use qgis_python.bat, next to this file.
 set -euo pipefail
 
 PY=""
@@ -49,6 +49,10 @@ else
         export PYTHONHOME="$C/Frameworks"
       fi
       export QGIS_PREFIX_PATH="$C/MacOS"
+      # the gdal: tools of Processing call gdalwarp, gdal_translate... by name
+      for d in "$C/MacOS/bin" "$C/MacOS"; do
+        [ -x "$d/gdalwarp" ] && export PATH="$d:$PATH" && break
+      done
       # PROJ and GDAL data (without them, EPSG codes are not recognised)
       PROJDB="$(find "$C" -name proj.db -print -quit 2>/dev/null || true)"
       [ -n "$PROJDB" ] && export PROJ_DATA="$(dirname "$PROJDB")" PROJ_LIB="$(dirname "$PROJDB")"
@@ -63,7 +67,7 @@ else
       add_prefix_dirs "$PREFIX"
       ;;
     *)
-      echo "On Windows, use python-qgis.bat (or python-qgis-ltr.bat) from the QGIS bin folder, or a conda environment with qgis." >&2
+      echo "On Windows, use qgis_python.bat, next to this script, or a conda environment with qgis." >&2
       exit 1 ;;
   esac
 fi

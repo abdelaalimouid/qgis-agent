@@ -1,6 +1,6 @@
 name: release
 
-# Pushing a version tag (v1.2.1, ...) builds qgis-agent.zip and publishes the GitHub release with it and the guide
+# Pushing a version tag (v1.2.1, ...) builds tellgis.zip and publishes the GitHub release with it and the guide
 # (docs/qgis-agent-guide.pdf), with the notes taken from that version's section of CHANGELOG.md.
 # The website links to releases/latest/download/<file>: every such file must be attached here (tests/test_manifests.py).
 on:
@@ -19,19 +19,19 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check the tag matches the plugin version
         run: |
           v="${GITHUB_REF_NAME#v}"
           grep -q "\"version\": \"$v\"" .claude-plugin/plugin.json || { echo "plugin.json is not at version $v"; exit 1; }
 
-      - name: Build qgis-agent.zip
+      - name: Build tellgis.zip
         run: |
           cd skills
-          zip -qr ../qgis-agent.zip qgis-agent -x '*/__pycache__/*' '*.pyc'
+          zip -qr ../tellgis.zip tellgis -x '*/__pycache__/*' '*.pyc'
           cd ..
-          unzip -l qgis-agent.zip | tail -1
+          unzip -l tellgis.zip | tail -1
 
       - name: Write the release notes from the changelog
         run: |
@@ -40,7 +40,7 @@ jobs:
           test -s notes.md || { echo "CHANGELOG.md has no section for $v"; exit 1; }
           cat >> notes.md <<'EOF'
 
-          **Claude Code plugin users:** `claude plugin marketplace update qgis-agent` then `claude plugin update qgis-agent@qgis-agent`. **Codex and manual installs:** download `qgis-agent.zip` below and unzip it over the old folder.
+          **Claude Code plugin users:** `claude plugin marketplace update tellgis` then `claude plugin update tellgis@tellgis`. Coming from qgis-agent: `claude plugin marketplace update qgis-agent` then `claude plugin install tellgis@qgis-agent`. **Codex and manual installs:** download `tellgis.zip` below and unzip it over the old folder.
           EOF
 
       - name: Publish the release
@@ -51,4 +51,4 @@ jobs:
             echo "Release $GITHUB_REF_NAME is already published: nothing to do."
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" qgis-agent.zip docs/qgis-agent-guide.pdf --title "qgis-agent ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" tellgis.zip docs/qgis-agent-guide.pdf --title "tellgis ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag

@@ -4,7 +4,29 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-24
+
+qgis-agent becomes **tellgis**. It does everyday QGIS work from a plain request, and each job checks itself for the mistake people usually make there.
+
+If you have the qgis-agent plugin: `claude plugin marketplace update qgis-agent`, then `claude plugin install tellgis@qgis-agent`. If you installed it by hand, delete the old `qgis-agent` folder from your skills folder.
+
+### Added
+- `references/everyday.md`: twelve everyday jobs ready to run (points from a table, join, buffer, areas by zone, counts, nearest distance, slope, watershed, zonal statistics, reprojection, choropleth, one map per zone). The tests run each block exactly as printed.
+- `scripts/gis_checks.py`: checks to call in a step script. It stops on distances in degrees or in Web Mercator, layers that do not meet, keys that lost their leading zeros, areas that do not add up and blended classes. It reports lost rows and points, invalid shapes, small zones and raw totals on a map.
+- `scripts/watershed.py`: the watershed upstream of a point, without GRASS.
+- `scripts/open_project.py`: opens the finished project in QGIS.
+- `scripts/qgis_python.bat`: finds QGIS's Python on Windows, like `qgis_python.sh` on macOS and Linux.
+- Numbered rules (`scripts/rules.json`, [docs/RULES.md](docs/RULES.md)): 38 mistakes with what happens, what it does to a map and how to fix it.
+- `check_imagery.py` shows how far off the vegetation, water, moisture and burn indices would be with each mistake the folder invites, ends with a summary, and has a `--json` report.
+- The `tellgis` command checks satellite data with no QGIS and no AI agent: `tellgis check`, `tellgis demo` (four real scenes), `tellgis rules`, `tellgis explain`.
+- The website opens with a game: find the wrong map.
+
+### Changed
+- The skill, the plugin and the repository are called tellgis. The version 1 method, scripts and options still work.
+- `check_imagery.py` reads rasters with GDAL or with rasterio.
+
 ### Fixed
+- macOS: the launcher now puts QGIS's own folder on the path. Without it, every `gdal:` tool of Processing failed with "gdalwarp failed to start".
 - The guide (`qgis-agent-guide.pdf`) was missing from the releases since 1.2.0, so the website's download link was broken. The release workflow now attaches it, and a test checks that every file the website links to is attached. It was added to the 1.3.0 release by hand.
 
 ## [1.3.0] - 2026-12-04

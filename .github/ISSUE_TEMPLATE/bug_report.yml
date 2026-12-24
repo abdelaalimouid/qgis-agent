@@ -22,12 +22,12 @@ body:
   - type: dropdown
     id: install
     attributes:
-      label: How you installed the skill
-      options: [Plugin (/plugin install), Zip in ~/.claude/skills, Other]
+      label: How you installed tellgis
+      options: [npx skills add, Claude Code plugin, Zip, Other]
   - type: textarea
     id: request
     attributes:
-      label: What you asked Claude
+      label: What you asked
       description: Your request, as typed.
     validations:
       required: true

@@ -1,0 +1,1 @@
+`landcover_massira.tif`: ESA WorldCover 2021 (10 m), cut to 13 km around the Al Massira reservoir, Morocco, otherwise untouched. © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0. `tools/build_site.py` uses it for the land cover scene of the website.

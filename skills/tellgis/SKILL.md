@@ -1,9 +1,42 @@
 ---
-name: qgis-agent
-description: A working method for driving QGIS (PyQGIS, processing algorithms, GDAL) on any GIS or remote sensing task, from scoping the request to a factual work report and, on request, a written report or paper draft. Use it whenever a request involves QGIS or geographic data, in any language and even if QGIS is not named - .qgz or .qgs projects, rasters or vectors (GeoTIFF, GeoPackage, shapefile, GeoJSON), Sentinel-2 or Landsat imagery, spectral indices (NDVI, NDMI, NBR, MNDWI, NDBI, SAVI), reprojection, clipping, classification, class areas, zonal statistics, time series and trends, maps and print layouts, GIS or remote sensing coursework, research and professional work.
+name: tellgis
+description: Does QGIS and GIS work from a plain request and checks the result for silent mistakes. Tested recipes for everyday jobs, a method for longer ones (approved plan, numbered PyQGIS scripts, work report), and checks for satellite data. Use it whenever a request involves maps, QGIS or geographic data, in any language and even if QGIS is not named - tables with coordinates, joins, buffers, distances, areas, counts per zone, slope, watersheds, zonal statistics, reprojection, clipping, classification, choropleths, atlases and print layouts, .qgz or .qgs projects, rasters or vectors (GeoTIFF, GeoPackage, shapefile, GeoJSON), Sentinel-2 or Landsat imagery, spectral indices (NDVI, NDMI, NBR, MNDWI, NDBI, SAVI), time series and trends, GIS or remote sensing coursework, research and professional work.
 ---
 
-# Working in QGIS as an agent
+# tellgis: do the QGIS work, and prove the result
+
+The user asks in plain words and should not have to touch a menu. Two promises: the work gets done with QGIS's own tools, and no silent mistake gets through.
+
+**Everyday job** (points from a table, join, buffer, areas, counts, nearest, slope, watershed, zonal statistics, reprojection, choropleth, one map per zone): take the recipe in `references/everyday.md` and run it. No written plan needed; say in one or two sentences what you will do, do it, then show the result.
+
+**Longer chain, coursework or research:** follow the method below, sections 1 to 8.
+
+**Satellite bands:** check the folder first (next section), even for a quick question.
+
+In all cases:
+
+- Import `scripts/gis_checks.py` in every step script and call its checks. A finding of level *error* stops the script: fix the cause, never the check. A *warning* goes in your answer, in plain words with its number.
+- For a job that is not in the recipes, ask the same four questions: are distances in metres, do the layers cover the same place, do counts or areas add up to what went in, and what happened to missing data?
+- Finish with something the user can see: a picture of the map, the figures asked for, and the project opened in QGIS with `python <skill>/scripts/open_project.py project.qgz` (offer it first if they are working in QGIS right now).
+- Say what you assumed. If a choice changes the answer (which column is the code, which year, which zone system), ask one short question instead of guessing.
+
+## Before any calculation on satellite bands
+
+Raw satellite values are not reflectance, and the wrong conversion gives a map that looks fine.
+
+```
+bash <skill>/scripts/qgis_python.sh <skill>/scripts/check_imagery.py <folder> [--area zone.gpkg]
+```
+
+It prints the reflectance formula with its evidence, the band numbers, what to mask, and numbered findings: *error* (stop), *warning* (handle it and report it), *trap* (easy to get wrong here: use the printed formula exactly). Without QGIS, any Python with `numpy` and `rasterio` runs the same script, with a GeoJSON study area.
+
+- Put the formula, its evidence and the rule numbers in the plan and in the report. `scripts/rules.json` explains each one.
+- The index means it prints show what a mistake would cost. Compute the requested result yourself, with the method below.
+- If the script fails, read its message and fix the cause. Do not replace it with your own reading of the metadata: that is where the silent mistakes come from.
+
+A run with no finding means none of the known mistakes was found. It does not prove the result is right.
+
+# Working in QGIS
 
 You drive QGIS through its Python engine (PyQGIS and the processing algorithms), not by clicking. The user stays in charge: they ask the question, set the rules and judge the results. Your job is to do the hands-on work quickly, cleanly and verifiably, hand back the facts, and write up the results when they ask.
 
@@ -34,7 +67,7 @@ project/
 Scripts must run with the Python that ships with QGIS, otherwise `qgis.core` and `processing` cannot be found.
 
 - macOS and Linux: `bash <skill>/scripts/qgis_python.sh --info` prints the QGIS and GDAL versions. `bash <skill>/scripts/qgis_python.sh my_script.py args` runs a script in the right environment, with no window.
-- Windows: look for `python-qgis.bat` or `python-qgis-ltr.bat` in `C:\Program Files\QGIS *\bin\` or `C:\OSGeo4W\bin\`, and run scripts with it (`python-qgis-ltr.bat my_script.py args`). It sets up the environment, but leaves the Processing plugin off the Python path: `scripts/pyqgis_template.py` adds it from `QgsApplication.pkgDataPath()`, so start step scripts from the template.
+- Windows: `<skill>\scripts\qgis_python.bat --info` and `<skill>\scripts\qgis_python.bat my_script.py args` do the same. It finds `python-qgis.bat` or `python-qgis-ltr.bat` in Program Files or OSGeo4W; set `QGIS_PYTHON_BAT` to its full path if QGIS is somewhere else. QGIS's own launcher leaves the Processing plugin off the Python path: `scripts/pyqgis_template.py` adds it from `QgsApplication.pkgDataPath()`, so start step scripts from the template.
 - If your commands run in a sandbox (Codex, or Claude Code with sandboxing on), the download scripts need network access to the hosts listed in the README: ask the user to approve it rather than working around the block.
 - `qgis_process`, installed with QGIS, runs a single algorithm from the command line (`qgis_process run native:reprojectlayer -- INPUT=... TARGET_CRS=EPSG:32630 OUTPUT=...`). Handy for a one-off operation.
 
@@ -132,14 +165,19 @@ Mention once, without insisting, the data credits (wording in `references/remote
 
 | File | When to use it |
 |---|---|
-| `scripts/qgis_python.sh` | Run a script with QGIS's Python (macOS, Linux) |
+| `scripts/qgis_python.sh`, `scripts/qgis_python.bat` | Run a script with QGIS's Python (macOS and Linux, Windows) |
 | `scripts/pyqgis_template.py` | Starting point for each step script |
+| `scripts/gis_checks.py` | Checks to call in every step script: metres, overlap, joins, counts, areas, classes |
+| `scripts/watershed.py` | Watershed upstream of a point, without GRASS |
+| `scripts/open_project.py` | Open the finished project in the QGIS window |
 | `scripts/check_data.py` | Data inventory and output checks |
 | `scripts/check_project.py` | Reopen a .qgz from scratch and list what it contains |
-| `scripts/check_imagery.py` | Imagery already in a folder: reflectance formula and evidence, clouds without a mask band |
+| `scripts/check_imagery.py` | Before any calculation on satellite bands: formula and evidence, band numbers, clouds, stripes |
+| `scripts/rules.json` | What each SAT code means, and how to fix it |
 | `scripts/trend.py` | Trend of an index over years, its significance, and a check against rainfall |
 | `scripts/s2_search.py` | Find clear Sentinel-2 dates over an area |
 | `scripts/s2_download.py` | Download bands as reflectance, for the needed extent only |
+| `references/everyday.md` | Twelve everyday jobs, ready to run, each with its check |
 | `references/pyqgis.md` | Before writing PyQGIS code |
 | `references/remote_sensing.md` | As soon as satellite imagery is involved |
 | `references/work_report.md` | For the final work report |

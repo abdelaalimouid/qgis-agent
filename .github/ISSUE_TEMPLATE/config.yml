@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Questions and discussion
-    url: https://github.com/abdelaalimouid/qgis-agent/discussions
-    about: Ask how to use the skill, share what you made with it, or suggest ideas.
+    url: https://github.com/abdelaalimouid/tellgis/discussions
+    about: Ask how to use tellgis, share what you made with it, or suggest ideas.

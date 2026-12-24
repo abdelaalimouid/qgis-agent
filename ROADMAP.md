@@ -1,37 +1,34 @@
 # Roadmap
 
-The goal: an open toolkit for AI agents doing GIS and Earth observation, with a benchmark that measures whether their results are right, not just whether they run.
+The goal: anyone who can describe the map they need gets it from QGIS, and can trust it.
 
-One promise runs through every release: the agent checks its result before handing it over. Each release adds one capability, with tests and an end-to-end agent run.
-
-Ideas and help are welcome on every line below. Open an issue to discuss one before starting.
+Two things grow together: the jobs it can do, and the mistakes it can catch. Ideas and help are welcome on every line. Open an issue to discuss one before starting.
 
 ## Done
 
-- [x] 1.0: the `qgis-agent` skill, with an approved plan, numbered PyQGIS scripts, checks, a factual work report, and a write-up on request
-- [x] 1.0.1: Sentinel-2 search and download, with a safe fallback when the image host is blocked
-- [x] 1.1: automated tests on Linux, macOS and Windows; Codex support
-- [x] 1.2: `check_imagery.py`, for imagery that is already in the folder: reflectance formula from the metadata, cloud share when there is no mask band
-- [x] 1.2.1: automatic releases from a version tag
-- [x] 1.3: time series (`trend.py`: trend, significance, rainfall check) and Landsat (`check_imagery.py`: formula, band numbers per satellite, QA_PIXEL, surface temperature, Landsat 7 stripes)
+- [x] **1.0 to 1.3**, as `qgis-agent`: the method for working in QGIS, Sentinel-2 search and download, checks for satellite folders, Landsat, trends over years, tests on Linux, macOS and Windows
+- [x] **2.0**, as `tellgis`: twelve everyday jobs that check themselves, 38 numbered mistakes, a watershed without GRASS, a Windows launcher, the project opened in QGIS at the end, and a command that checks satellite data with no QGIS
 
-## Next releases
+## Next
 
-- [ ] **1.4, change detection:** burn scars (dNBR), floods (MNDWI) and urban growth, each with a before/after check and an accuracy table from sample points.
-- [ ] **1.5, check the AI:** drive segmentation models (GeoAI, Segment Anything) from QGIS, then compare their output with an index-based mask and flag disagreements.
-- [ ] **2.0, a benchmark for GIS agents**
-  - Tasks with verified answers, built around silent errors: double offsets, missing metadata, wrong UTM zone, clouds averaged in.
-  - Automatic grading, published scores for several agents, and a citable dataset (DOI).
+- [ ] **A public benchmark.** Do AI agents get GIS work right? About twelve tasks with verified answers, built around silent mistakes, graded automatically, with published scores and a DOI.
+- [ ] **More everyday jobs:** georeferencing a scanned map, cleaning a digitised layer, contour lines, profiles, shortest paths, maps in Arabic and French.
+- [ ] **Working in the open QGIS window:** act on the layers that are already loaded, through the existing QGIS MCP servers.
+- [ ] **Change over time:** burn scars, floods and urban growth, with a before and after check and an accuracy table.
 
-## Help wanted
+## Checks we would like to add
 
-- [ ] A first hands-on report from a Windows user
-- [ ] Reproducible case studies from your own area, each runnable with one command
-- [ ] Documentation in French and Arabic
-- [ ] Working alongside the QGIS MCP servers for live control of the QGIS window
+Each one is a good first contribution. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+- [ ] Heights in feet read as metres
+- [ ] A mean of percentages that ignores the size of each zone
+- [ ] Two dates of the same layer with different codes or borders
+- [ ] Sentinel-1 averaged in decibels
+- [ ] MODIS scale factors and fill values
+- [ ] A raster with no declared nodata value
 
 ## Always
 
-- A small release about every month, with a changelog
+- Every new job and every new check comes with a test
 - Issues answered within a few days
 - Every commit and release tag signed
