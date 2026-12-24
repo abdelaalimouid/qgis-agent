@@ -68,11 +68,12 @@ Each job ends with a check for the mistake people usually make there. If the res
 | Draw the watershed of this point | a basin cut by the edge of the data |
 | Average rainfall per zone | zones with too few pixels |
 | Put these layers in the same system | classes blended into false ones |
-| Colour the communes by density | a raw total shown as a shade |
+| Colour the communes by density | a raw total shown as a shade, classes in one colour |
+| Make a map I can print | a missing north arrow, an empty page |
 | One map per commune | missing pages |
 | Vegetation, water or burn scars from Sentinel-2 or Landsat | wrong formula, wrong bands, clouds averaged in |
 
-Any other QGIS tool works too, with the general checks. The [38 mistakes it knows](docs/RULES.md) each say what happens, what it does to a map, and how to fix it.
+Any other QGIS tool works too, with the general checks. The [40 mistakes it knows](docs/RULES.md) each say what happens, what it does to a map, and how to fix it.
 
 ## How it works
 

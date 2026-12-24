@@ -39,9 +39,12 @@ def ok(text):
 
 def _layer(x):
     if not isinstance(x, (str, os.PathLike)):
+        if not x.isValid():
+            raise WrongResult(f"cannot read the layer {x.name()} ({x.source()})")
         return x
-    lyr = QgsVectorLayer(str(x), "layer", "ogr")
-    lyr = lyr if lyr.isValid() else QgsRasterLayer(str(x), "layer")
+    name = os.path.splitext(os.path.basename(str(x).split("|")[0]))[0]
+    lyr = QgsVectorLayer(str(x), name, "ogr")
+    lyr = lyr if lyr.isValid() else QgsRasterLayer(str(x), name)
     if not lyr.isValid():
         raise WrongResult(f"cannot read {x}")
     return lyr
@@ -220,3 +223,51 @@ def not_a_raw_count(layer, field, expression):
     if whole and a.max() > 1.5 * a.min():
         report("GIS501", f"{field} looks like a count, and the largest zone is {a.max() / a.min():.1f} times the "
                          "smallest.")
+
+
+def one_colour(layer):
+    """True when a layer drawn in classes gives them all the same look."""
+    r = layer.renderer()
+    # "classes" must stay referenced: QGIS frees the symbols with it, and reading them would crash
+    if hasattr(r, "ranges") or hasattr(r, "categories"):
+        classes = r.ranges() if hasattr(r, "ranges") else r.categories()
+        looks = set()
+        for c in classes:
+            s = c.symbol()
+            looks.add((s.color().name(), *(getattr(s, m)() for m in ("size", "width") if hasattr(s, m))))
+    elif hasattr(r, "classes") and hasattr(r, "band"):               # a raster in classes
+        classes = r.classes()
+        looks = {c.color.name() for c in classes}
+    else:
+        return False
+    return len(classes) > 1 and len(looks) == 1
+
+
+def colours(layer):
+    """The classes of a map can be told apart."""
+    if one_colour(layer):
+        report("GIS502", f"every class of {layer.name()} is drawn the same way.")
+    ok(f"the classes of {layer.name()} have different colours")
+
+
+def missing_pictures(layout):
+    """The pictures of a print layout (north arrow, logo) whose file is not there."""
+    from qgis.core import QgsLayoutItemPicture
+    paths = [i.picturePath() for i in layout.items() if isinstance(i, QgsLayoutItemPicture)]
+    return [p for p in paths if not p.startswith(("http", "base64:")) and not os.path.exists(p)]
+
+
+def printed(layout, *files):
+    """The layout shows something, its pictures exist and the files were written."""
+    from qgis.core import QgsLayoutItemMap
+    maps = [i for i in layout.items() if isinstance(i, QgsLayoutItemMap)]
+    if not any(m.layers() or m.followVisibilityPreset() or layout.project().mapLayers() for m in maps):
+        raise WrongResult("the layout has no map, or its map has no layer.")
+    for f in files:
+        if not os.path.exists(f) or os.path.getsize(f) < 1000:
+            raise WrongResult(f"{f} was not written.")
+    lost = missing_pictures(layout)
+    if lost:
+        report("GIS503", f"{len(lost)} picture(s) of the layout {layout.name()} not found: {', '.join(p or 'no path' for p in lost)}")
+    else:
+        ok(f"the map is written: {', '.join(os.path.basename(f) for f in files)}")

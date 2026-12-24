@@ -331,3 +331,19 @@ Know one that is missing? See [CONTRIBUTING.md](../CONTRIBUTING.md): a rule star
 - **What happens:** Zones of different sizes are coloured by a raw count.
 - **On your map:** The map mostly shows which zones are large.
 - **What to do:** Divide by the area or the population, or use symbols that grow with the count.
+
+### GIS502
+
+**Every class in the same colour** (error)
+
+- **What happens:** The colour ramp was not found, so all the classes were drawn alike.
+- **On your map:** The map shows no difference between zones, and nothing says why.
+- **What to do:** Use a built-in ramp such as QgsColorBrewerColorRamp, or set each colour.
+
+### GIS503
+
+**A north arrow or logo that is not there** (warning)
+
+- **What happens:** The picture's path does not exist on this computer.
+- **On your map:** The map is exported with a gap where the arrow should be.
+- **What to do:** Point the picture to a file that exists, and keep logos in the project folder.

@@ -32,7 +32,8 @@ from processing.core.Processing import Processing   # import after initQgis
 Processing.initialize()
 import processing
 ...
-app.exitQgis()
+project.clear(); sys.stdout.flush()
+os._exit(0)     # all is saved; exitQgis() can crash while Python still holds layers, and look like a failure
 ```
 
 To get the exact parameters of an algorithm: `processing.algorithmHelp("native:zonalhistogram")`, or `qgis_process help native:zonalhistogram` from the command line.
@@ -199,6 +200,9 @@ In `capture.py`, chain the actions with `QTimer.singleShot` (the interface needs
 | Areas too large | computed on the whole rectangle, or zeros counted as data | mask with the study area, declare nodata |
 | Sea or lake counted in a ring around an area | buffer spilling over water | remove water (SCL class 6 or an official outline) |
 | `ModuleNotFoundError: processing` | plugins folder missing from PYTHONPATH | run through `qgis_python.sh` |
+| Exit code 139 after "saved" | Python still held layers when QGIS closed | end the script as in section 1 |
+| Classes all in one colour | `QgsStyle.defaultStyle()` is empty outside the interface | `QgsColorBrewerColorRamp`, then `check.colours(layer)` |
+| No north arrow, no error | picture path does not exist | `check.printed(layout, file)` |
 | Blank screenshot | map not drawn yet | wait for `mapCanvasRefreshed` |
 
 ## 12. Differences between QGIS versions

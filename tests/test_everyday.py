@@ -84,8 +84,8 @@ COMMUNES = dict(geoms=[box(0, 0, 1000, 1000), box(1000, 0, 2000, 1000), box(0, 1
                 name=["North", "East", "South"], code=["01", "02", "10"])
 
 
-def test_the_document_has_twelve_jobs_and_links_them():
-    assert len(JOBS) == 12
+def test_the_document_links_its_thirteen_jobs():
+    assert len(JOBS) == 13
     titles = {re.sub(r"[^\w\- ]", "", t.lower()).replace(" ", "-") for t in re.findall(r"^## (.+)$", DOC, re.M)}
     for link in re.findall(r"\]\(#([^)]+)\)", DOC):
         assert link in titles, link
@@ -256,6 +256,50 @@ def test_choropleth(job):
     assert r[0].lowerValue() == pytest.approx(300 / 1.5, rel=0.01)
     assert r[-1].upperValue() == pytest.approx(2500 / 2.0, rel=0.01)
     assert os.path.exists("styles/density.qml") and job.codes() == []
+
+
+def test_lost_zeros_are_put_back(job):
+    layer("data/communes.gpkg", **COMMUNES)
+    table("data/population.csv", "code,population\n1,10\n2,20\n10,30\n")
+    job("join", KEY_VALUE="lpad(\"code\", 2, '0')")
+    assert {r["code"]: r["population"] for r in rows("data/communes_population.gpkg")} == {"01": 10, "02": 20, "10": 30}
+
+
+def test_print(job):
+    from qgis.core import QgsApplication, QgsLayoutItemLegend, QgsLayoutItemPicture, QgsProject
+    layer("data/communes_population.gpkg", population=[1000.0, 2500.0, 300.0], **COMMUNES)
+    styled = job("choropleth", CLASSES=3)["layer"]
+    classes = styled.renderer().ranges()
+    assert len({r.symbol().color().name() for r in classes}) == 3
+    project = QgsProject.instance()
+    project.clear()
+    project.setCrs(styled.crs())
+    project.addMapLayer(styled)
+    ns = job("print")
+    assert job.codes() == [] and os.path.getsize("maps/density.pdf") > 1000
+    from osgeo import gdal
+    seen = gdal.Open("maps/density.png").ReadAsArray()[:3].reshape(3, -1)
+    for r in classes:                                                          # each colour is really on the map
+        c = r.symbol().color()
+        assert (seen.T == [c.red(), c.green(), c.blue()]).all(axis=1).sum() > 5000
+    legend = next(i for i in ns["layout"].items() if isinstance(i, QgsLayoutItemLegend))
+    assert [n.name() for n in legend.model().rootGroup().findLayers()] == [styled.name()]
+    assert os.path.isdir(os.path.join(QgsApplication.pkgDataPath(), "svg"))    # wrong on macOS before 2.0
+    next(i for i in ns["layout"].items() if isinstance(i, QgsLayoutItemPicture)).setPicturePath("/nowhere/arrow.svg")
+    job.check.printed(ns["layout"], "maps/density.png")
+    assert job.codes() == ["GIS503"]
+    project.clear()
+
+
+def test_one_colour_for_every_class_stops(job):
+    layer("data/communes_population.gpkg", population=[1000.0, 2500.0, 300.0], **COMMUNES)
+    styled = job("choropleth", CLASSES=3)["layer"]
+    classes = styled.renderer().ranges()
+    first = classes[0].symbol().clone()
+    for i in range(3):
+        styled.renderer().updateRangeSymbol(i, first.clone())
+    with pytest.raises(job.check.WrongResult, match="drawn the same way"):
+        job.check.colours(styled)
 
 
 def test_atlas(job):

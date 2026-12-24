@@ -7,7 +7,7 @@ description: Does QGIS and GIS work from a plain request and checks the result f
 
 The user asks in plain words and should not have to touch a menu. Two promises: the work gets done with QGIS's own tools, and no silent mistake gets through.
 
-**Everyday job** (points from a table, join, buffer, areas, counts, nearest, slope, watershed, zonal statistics, reprojection, choropleth, one map per zone): take the recipe in `references/everyday.md` and run it. No written plan needed; say in one or two sentences what you will do, do it, then show the result.
+**Everyday job** (points from a table, join, buffer, areas, counts, nearest, slope, watershed, zonal statistics, reprojection, choropleth, a map to print, one map per zone): take the recipe in `references/everyday.md` and run it. No written plan needed; say in one or two sentences what you will do, do it, then show the result.
 
 **Longer chain, coursework or research:** follow the method below, sections 1 to 8.
 
@@ -75,7 +75,7 @@ Start every new step from `scripts/pyqgis_template.py`: it contains the headless
 
 ## 3. Propose a plan and wait for approval
 
-Before running a multi-step task, present a short plan:
+For the longer tasks only; an everyday job starts right away. Before running a multi-step task, present a short plan:
 
 - the steps, each with its QGIS equivalent: the menu path and the algorithm id (for example Raster > Raster Calculator, `native:zonalhistogram`);
 - the CRS, the resolution and the area the calculations cover;
@@ -177,7 +177,7 @@ Mention once, without insisting, the data credits (wording in `references/remote
 | `scripts/trend.py` | Trend of an index over years, its significance, and a check against rainfall |
 | `scripts/s2_search.py` | Find clear Sentinel-2 dates over an area |
 | `scripts/s2_download.py` | Download bands as reflectance, for the needed extent only |
-| `references/everyday.md` | Twelve everyday jobs, ready to run, each with its check |
+| `references/everyday.md` | Thirteen everyday jobs, ready to run, each with its check |
 | `references/pyqgis.md` | Before writing PyQGIS code |
 | `references/remote_sensing.md` | As soon as satellite imagery is involved |
 | `references/work_report.md` | For the final work report |

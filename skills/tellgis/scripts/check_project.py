@@ -8,6 +8,9 @@ import sys
 
 from qgis.core import QgsApplication, QgsProject, QgsLayoutItemLegend, QgsLayoutItemMap, QgsMapLayer
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gis_checks as check   # noqa: E402
+
 if len(sys.argv) < 2:
     sys.exit("Usage: check_project.py <project.qgz>")
 path = os.path.abspath(sys.argv[1])
@@ -42,6 +45,9 @@ for lyr in prj.mapLayers().values():
     if lyr.type() == QgsMapLayer.RasterLayer and lyr.isValid() and lyr.crs() != prj.crs():
         warnings.append(f"CRS differs from the project: {lyr.name()} ({lyr.crs().authid()})")
 
+    if lyr.isValid() and check.one_colour(lyr):
+        warnings.append(f"every class has the same colour: {lyr.name()}")
+
 layouts = prj.layoutManager().printLayouts()
 print(f"\nprint layouts: {len(layouts)}")
 for lay in layouts:
@@ -54,7 +60,11 @@ for lay in layouts:
         if lg.autoUpdateModel():
             warnings.append(f"legend of \"{lay.name()}\" auto-updates: it will list every visible layer")
 
+    for p in check.missing_pictures(lay):
+        warnings.append(f"picture not found in \"{lay.name()}\": {p or 'no path'}")
+
 print("\nwarnings" if warnings else "\nno warnings")
 for w in warnings:
     print("  WARNING", w)
-app.exitQgis()
+sys.stdout.flush()
+os._exit(0)     # exitQgis() can crash while Python still holds layers, and look like a failure

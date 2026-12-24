@@ -48,7 +48,9 @@ else
         PY="$(ls "$C"/MacOS/python3* 2>/dev/null | head -1)"
         export PYTHONHOME="$C/Frameworks"
       fi
-      export QGIS_PREFIX_PATH="$C/MacOS"
+      # QGIS looks for its colour ramps, north arrows and tools in PREFIX/Contents/Resources/qgis (recent
+      # versions). With the wrong prefix nothing fails: the arrow and the colours are simply missing.
+      if [ -d "$C/Resources/qgis/svg" ]; then export QGIS_PREFIX_PATH="$APP"; else export QGIS_PREFIX_PATH="$C/MacOS"; fi
       # the gdal: tools of Processing call gdalwarp, gdal_translate... by name
       for d in "$C/MacOS/bin" "$C/MacOS"; do
         [ -x "$d/gdalwarp" ] && export PATH="$d:$PATH" && break

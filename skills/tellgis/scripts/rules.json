@@ -302,5 +302,21 @@
     "what": "Zones of different sizes are coloured by a raw count.",
     "effect": "The map mostly shows which zones are large.",
     "fix": "Divide by the area or the population, or use symbols that grow with the count."
+  },
+  "GIS502": {
+    "level": "error",
+    "group": "Maps",
+    "title": "Every class in the same colour",
+    "what": "The colour ramp was not found, so all the classes were drawn alike.",
+    "effect": "The map shows no difference between zones, and nothing says why.",
+    "fix": "Use a built-in ramp such as QgsColorBrewerColorRamp, or set each colour."
+  },
+  "GIS503": {
+    "level": "warning",
+    "group": "Maps",
+    "title": "A north arrow or logo that is not there",
+    "what": "The picture's path does not exist on this computer.",
+    "effect": "The map is exported with a gap where the arrow should be.",
+    "fix": "Point the picture to a file that exists, and keep logos in the project folder."
   }
 }

@@ -68,4 +68,6 @@ def load_vector(path, name, layer=None):
 if not project.write():
     raise RuntimeError("could not save the project")
 print("project saved:", project.fileName())
-app.exitQgis()
+project.clear()
+sys.stdout.flush()
+os._exit(0)     # all is saved; exitQgis() can crash while Python still holds layers, and look like a failure

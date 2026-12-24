@@ -1,6 +1,6 @@
 # Everyday QGIS jobs, each with its check
 
-Twelve jobs people do with menus, as code that runs in a step script (start from `scripts/pyqgis_template.py`). The menu path is given so the user can redo each one by hand. The parameters come first in each block, and the last lines are the check that catches the job's silent mistake. The project's tests run these blocks exactly as printed.
+Thirteen jobs people do with menus, as code that runs in a step script (start from `scripts/pyqgis_template.py`). The menu path is given so the user can redo each one by hand. The parameters come first in each block, and the last lines are the check that catches the job's silent mistake. The project's tests run these blocks exactly as printed.
 
 Every block uses:
 
@@ -25,7 +25,8 @@ import gis_checks as check             # an "error" stops the script, a "warning
 | "average rainfall, altitude or NDVI per zone" | [9](#9-average-of-a-raster-in-each-zone) |
 | "put these rasters in the same system" | [10](#10-a-raster-in-another-coordinate-system) |
 | "colour the communes by density" | [11](#11-zones-coloured-by-a-value) |
-| "one map per commune" | [12](#12-one-map-per-zone) |
+| "a map to print", "a PDF for my report" | [12](#12-a-map-to-print) |
+| "one map per commune" | [13](#13-one-map-per-zone) |
 
 An Excel file opens like a layer: `QgsVectorLayer("table.xlsx|layername=Sheet1", "table", "ogr")`. When a spreadsheet has touched the codes, look for lost leading zeros before anything else.
 
@@ -56,16 +57,19 @@ Processing > Vector general > Join attributes by field value
 # job: join
 LAYER, KEY = "data/communes.gpkg", "code"
 TABLE, TABLE_KEY = "data/population.csv", "code"
+KEY_VALUE = f'"{TABLE_KEY}"'           # if the check finds lost zeros: f'lpad("{TABLE_KEY}", 2, \'0\')'
 FIELDS = ["population"]                # columns to bring in, [] for all
 OUT = "data/communes_population.gpkg"
 
-table = QgsVectorLayer(TABLE, "table", "ogr")   # read as text, so 01 stays 01
-check.join_keys(LAYER, KEY, table, TABLE_KEY)
+table = processing.run("native:fieldcalculator", {"INPUT": QgsVectorLayer(TABLE, "table", "ogr"), "FIELD_NAME": "join_key",
+                       "FIELD_TYPE": 2, "FIELD_LENGTH": 0, "FIELD_PRECISION": 0, "FORMULA": KEY_VALUE,
+                       "OUTPUT": "memory:"})["OUTPUT"]                      # the key as text, so 01 stays 01
+check.join_keys(LAYER, KEY, table, "join_key")
 typed = processing.run("native:refactorfields", {"INPUT": table, "FIELDS_MAPPING": [
-    {"name": f, "expression": f'"{f}"' if f == TABLE_KEY else f"to_real(replace(\"{f}\", ',', '.'))",
-     "type": 10 if f == TABLE_KEY else 6, "length": 0, "precision": 0} for f in [TABLE_KEY] + FIELDS],
+    {"name": f, "expression": f'"{f}"' if f == "join_key" else f"to_real(replace(\"{f}\", ',', '.'))",
+     "type": 10 if f == "join_key" else 6, "length": 0, "precision": 0} for f in ["join_key"] + FIELDS],
     "OUTPUT": "memory:"})["OUTPUT"] if FIELDS else table
-processing.run("native:joinattributestable", {"INPUT": LAYER, "FIELD": KEY, "INPUT_2": typed, "FIELD_2": TABLE_KEY,
+processing.run("native:joinattributestable", {"INPUT": LAYER, "FIELD": KEY, "INPUT_2": typed, "FIELD_2": "join_key",
                "FIELDS_TO_COPY": FIELDS, "METHOD": 1, "DISCARD_NONMATCHING": False, "OUTPUT": OUT})
 ```
 
@@ -229,23 +233,93 @@ LAYER = "data/communes_population.gpkg"
 VALUE = '"population" / ($area / 1e6)' # people per km2, not the raw total
 FIELD = "population"
 CLASSES = 5
+DECIMALS = 1                           # in the legend
 STYLE = "styles/density.qml"
 
 layer = QgsVectorLayer(LAYER, "People per km2", "ogr")
 check.not_a_raw_count(layer, FIELD, VALUE)
 renderer = QgsGraduatedSymbolRenderer(VALUE)
-renderer.setClassificationMethod(QgsClassificationQuantile())
+method = QgsClassificationQuantile()
+method.setLabelPrecision(DECIMALS)
+renderer.setClassificationMethod(method)
 renderer.setSourceSymbol(QgsSymbol.defaultSymbol(layer.geometryType()))
-renderer.setSourceColorRamp(QgsStyle.defaultStyle().colorRamp("YlGnBu"))
+renderer.setSourceColorRamp(QgsColorBrewerColorRamp("YlGnBu", max(CLASSES, 3)))   # needs no style file, unlike QgsStyle
 renderer.updateClasses(layer, CLASSES)
 renderer.updateColorRamp()
 layer.setRenderer(renderer)
+check.colours(layer)
 layer.saveNamedStyle(STYLE)
 ```
 
 Quantile puts as many zones in each class. If the values have clear gaps, use `QgsClassificationJenks()`, and say which one in the report. Zones with no data get no colour: add a grey layer underneath and name it in the legend.
 
-## 12. One map per zone
+## 12. A map to print
+
+Project > New Print Layout, then Add Item
+
+```python
+# job: print
+TITLE = "Population density by commune"
+SOURCE = "Source: communes layer, 2024 census"      # where the data comes from, and its date
+NAME, OUT = "Map", "maps/density"                   # layout name, and the files without .pdf and .png
+
+project = QgsProject.instance()                     # with its layers loaded and styled
+layout = QgsPrintLayout(project)                    # A4, landscape
+layout.initializeDefaults()
+layout.setName(NAME)
+
+
+def put(item, x, y, w, h):
+    layout.addLayoutItem(item)
+    item.attemptMove(QgsLayoutPoint(x, y))
+    item.attemptResize(QgsLayoutSize(w, h))
+    return item
+
+
+def write(text, size, *box):
+    label = put(QgsLayoutItemLabel(layout), *box)
+    style = QgsTextFormat()
+    style.setSize(size)
+    label.setTextFormat(style)
+    label.setText(text)
+
+
+write(TITLE, 18, 10, 8, 277, 11)
+view = put(QgsLayoutItemMap(layout), 10, 22, 205, 178)
+extent = QgsRectangle(project.viewSettings().fullExtent())
+extent.scale(1.08)
+view.zoomToExtent(extent)
+view.setFrameEnabled(True)
+legend = put(QgsLayoutItemLegend(layout), 220, 22, 67, 90)
+legend.setLinkedMap(view)
+legend.setAutoUpdateModel(False)                    # layers added later stay out of it
+bar = put(QgsLayoutItemScaleBar(layout), 220, 145, 67, 12)
+bar.setLinkedMap(view)
+bar.setStyle("Single Box")
+half = float(f"{view.scale() * 0.025:.0e}")          # metres in 25 mm of paper, as a round number
+km = half >= 1000
+bar.setUnits(Qgis.DistanceUnit.Kilometers if km else Qgis.DistanceUnit.Meters)
+bar.setUnitLabel("km" if km else "m")
+bar.setUnitsPerSegment(half / 1000 if km else half)
+bar.setNumberOfSegments(2)
+bar.setNumberOfSegmentsLeft(0)
+bar.update()
+arrow = put(QgsLayoutItemPicture(layout), 222, 162, 14, 14)
+arrow.setPicturePath(os.path.join(QgsApplication.pkgDataPath(), "svg", "arrows", "NorthArrow_02.svg"))
+arrow.setLinkedMap(view)
+write(f"{SOURCE}\nProjection: {project.crs().description()}", 8, 220, 180, 67, 20)
+
+project.layoutManager().addLayout(layout)
+os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
+export = QgsLayoutExporter(layout)
+export.exportToPdf(OUT + ".pdf", QgsLayoutExporter.PdfExportSettings())
+export.exportToImage(OUT + ".png", QgsLayoutExporter.ImageExportSettings())
+check.printed(layout, OUT + ".pdf", OUT + ".png")
+```
+
+Look at the image before handing it over. If labels cover points or the legend is cut, move them and export again.
+
+## 13. One map per zone
 
 Project > New Print Layout, then Atlas > Generate Atlas
 

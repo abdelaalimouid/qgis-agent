@@ -16,9 +16,10 @@ The entries below were written when the project was called qgis-agent (versions 
 
 ## Version 2.0
 
-- The twelve everyday jobs run exactly as printed in the document, and each result is compared with a value worked out by hand or with numpy. A second set of tests feeds each job the mistake it is meant to catch.
+- The thirteen everyday jobs run exactly as printed in the document, and each result is compared with a value worked out by hand or with numpy. A second set of tests feeds each job the mistake it is meant to catch.
 - `watershed.py` was compared with [pyflwdir](https://github.com/Deltares/pyflwdir) on 45 km of real terrain (Copernicus DEM, Middle Atlas): 10.69 km² against 10.65 km² for the same outlet.
 - Writing these tests found two mistakes of our own. On macOS every `gdal:` tool failed, because QGIS's folder was not on the path. And a reprojected class raster gained a false class 0 in its empty corners, until the recipe declared them as no data.
+- A fresh agent (Claude Sonnet) was given one plain request, a small folder with known answers and three hidden problems: decimal commas, codes without their leading zero, and a well outside every commune. It found all three, and every count and density was right. It also showed what the tests had missed on macOS: a density map drawn in a single colour, a missing north arrow, and a crash after saving. All three are fixed, and the first two are now rules GIS502 and GIS503.
 
 - `check_imagery.py` reads rasters with GDAL (inside QGIS) or with rasterio (everywhere else). On seven folders of real scenes, both give the same report, figure for figure.
 - The mean NDVI it prints matches an independent calculation on full scenes: 0.1126 for Midelt, 0.1853 and 0.1196 for two Errachidia dates, 0.3538 for the forest scene masked with SCL.
