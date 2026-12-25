@@ -291,6 +291,19 @@ def test_print(job):
     project.clear()
 
 
+def test_legend_of_small_values_can_be_read(job):
+    layer("data/communes_population.gpkg", population=[0.301, 0.324, 0.339], **COMMUNES)
+    ns = job("choropleth", CLASSES=3, VALUE='"population" * 1')                # keeps the layer alive
+    styled = ns["layer"]
+    classes = styled.renderer().ranges()
+    labels = [c.label().replace(",", ".") for c in classes]
+    assert labels == ["0.3 - 0.32", "0.32 - 0.33", "0.33 - 0.34"]              # one decimal would give 0.3 - 0.3
+    for i in range(3):
+        styled.renderer().updateRangeLabel(i, "0.3 - 0.3")
+    with pytest.raises(job.check.WrongResult, match="same text in the legend"):
+        job.check.colours(styled)
+
+
 def test_one_colour_for_every_class_stops(job):
     layer("data/communes_population.gpkg", population=[1000.0, 2500.0, 300.0], **COMMUNES)
     styled = job("choropleth", CLASSES=3)["layer"]

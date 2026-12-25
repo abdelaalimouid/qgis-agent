@@ -45,8 +45,8 @@ for lyr in prj.mapLayers().values():
     if lyr.type() == QgsMapLayer.RasterLayer and lyr.isValid() and lyr.crs() != prj.crs():
         warnings.append(f"CRS differs from the project: {lyr.name()} ({lyr.crs().authid()})")
 
-    if lyr.isValid() and check.one_colour(lyr):
-        warnings.append(f"every class has the same colour: {lyr.name()}")
+    if lyr.isValid() and check.alike(lyr):
+        warnings.append(f"{lyr.name()}: {check.alike(lyr)}")
 
 layouts = prj.layoutManager().printLayouts()
 print(f"\nprint layouts: {len(layouts)}")

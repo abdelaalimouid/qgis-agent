@@ -306,10 +306,10 @@
   "GIS502": {
     "level": "error",
     "group": "Maps",
-    "title": "Every class in the same colour",
-    "what": "The colour ramp was not found, so all the classes were drawn alike.",
-    "effect": "The map shows no difference between zones, and nothing says why.",
-    "fix": "Use a built-in ramp such as QgsColorBrewerColorRamp, or set each colour."
+    "title": "Classes nobody can tell apart",
+    "what": "All the classes are drawn in one colour, because the colour ramp was not found, or the legend rounds them to the same numbers.",
+    "effect": "The map or its legend shows no difference between zones, and nothing says why.",
+    "fix": "Use a built-in ramp such as QgsColorBrewerColorRamp, and enough decimals in the legend."
   },
   "GIS503": {
     "level": "warning",

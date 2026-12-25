@@ -233,18 +233,19 @@ LAYER = "data/communes_population.gpkg"
 VALUE = '"population" / ($area / 1e6)' # people per km2, not the raw total
 FIELD = "population"
 CLASSES = 5
-DECIMALS = 1                           # in the legend
+DECIMALS = 1                           # in the legend, more if its numbers would look the same
 STYLE = "styles/density.qml"
 
 layer = QgsVectorLayer(LAYER, "People per km2", "ogr")
 check.not_a_raw_count(layer, FIELD, VALUE)
 renderer = QgsGraduatedSymbolRenderer(VALUE)
 method = QgsClassificationQuantile()
-method.setLabelPrecision(DECIMALS)
 renderer.setClassificationMethod(method)
 renderer.setSourceSymbol(QgsSymbol.defaultSymbol(layer.geometryType()))
 renderer.setSourceColorRamp(QgsColorBrewerColorRamp("YlGnBu", max(CLASSES, 3)))   # needs no style file, unlike QgsStyle
 renderer.updateClasses(layer, CLASSES)
+method.setLabelPrecision(check.legend_decimals(renderer, DECIMALS))
+renderer.updateRangeLabels()
 renderer.updateColorRamp()
 layer.setRenderer(renderer)
 check.colours(layer)

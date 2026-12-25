@@ -225,29 +225,39 @@ def not_a_raw_count(layer, field, expression):
                          "smallest.")
 
 
-def one_colour(layer):
-    """True when a layer drawn in classes gives them all the same look."""
+def alike(layer):
+    """What makes the classes of a layer impossible to tell apart, or an empty text."""
     r = layer.renderer()
     # "classes" must stay referenced: QGIS frees the symbols with it, and reading them would crash
+    classes, looks, texts = [], set(), []
     if hasattr(r, "ranges") or hasattr(r, "categories"):
         classes = r.ranges() if hasattr(r, "ranges") else r.categories()
-        looks = set()
         for c in classes:
             s = c.symbol()
             looks.add((s.color().name(), *(getattr(s, m)() for m in ("size", "width") if hasattr(s, m))))
+        texts = [c.label() for c in classes] if hasattr(r, "ranges") else []
     elif hasattr(r, "classes") and hasattr(r, "band"):               # a raster in classes
         classes = r.classes()
         looks = {c.color.name() for c in classes}
-    else:
-        return False
-    return len(classes) > 1 and len(looks) == 1
+    if len(classes) > 1 and len(looks) == 1:
+        return "every class is drawn the same way"
+    twice = sorted({x for x in texts if x and texts.count(x) > 1})
+    return f"several classes have the same text in the legend: {', '.join(twice)}" if twice else ""
 
 
 def colours(layer):
-    """The classes of a map can be told apart."""
-    if one_colour(layer):
-        report("GIS502", f"every class of {layer.name()} is drawn the same way.")
-    ok(f"the classes of {layer.name()} have different colours")
+    """The classes of a map can be told apart, on the map and in the legend."""
+    problem = alike(layer)
+    if problem:
+        report("GIS502", f"{layer.name()}: {problem}.")
+    ok(f"the classes of {layer.name()} can be told apart")
+
+
+def legend_decimals(renderer, at_least=0):
+    """The decimals a graduated legend needs for its class limits to stay different."""
+    classes = renderer.ranges()
+    limits = {c.lowerValue() for c in classes} | {c.upperValue() for c in classes}
+    return next((d for d in range(at_least, 9) if len({round(v, d) for v in limits}) == len(limits)), at_least)
 
 
 def missing_pictures(layout):

@@ -334,11 +334,11 @@ Know one that is missing? See [CONTRIBUTING.md](../CONTRIBUTING.md): a rule star
 
 ### GIS502
 
-**Every class in the same colour** (error)
+**Classes nobody can tell apart** (error)
 
-- **What happens:** The colour ramp was not found, so all the classes were drawn alike.
-- **On your map:** The map shows no difference between zones, and nothing says why.
-- **What to do:** Use a built-in ramp such as QgsColorBrewerColorRamp, or set each colour.
+- **What happens:** All the classes are drawn in one colour, because the colour ramp was not found, or the legend rounds them to the same numbers.
+- **On your map:** The map or its legend shows no difference between zones, and nothing says why.
+- **What to do:** Use a built-in ramp such as QgsColorBrewerColorRamp, and enough decimals in the legend.
 
 ### GIS503
 
