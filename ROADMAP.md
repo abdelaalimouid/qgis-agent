@@ -9,12 +9,20 @@ Two things grow together: the jobs it can do, and the mistakes it can catch. Ide
 - [x] **1.0 to 1.3**, as `qgis-agent`: the method for working in QGIS, Sentinel-2 search and download, checks for satellite folders, Landsat, trends over years, tests on Linux, macOS and Windows
 - [x] **2.0**, as `tellgis`: thirteen everyday jobs that check themselves, 40 numbered mistakes, a watershed without GRASS, a Windows launcher, the project opened in QGIS at the end, and a command that checks satellite data with no QGIS
 
-## Next
+## Now
 
 - [ ] **A public benchmark.** Do AI agents get GIS work right? About twelve tasks with verified answers, built around silent mistakes, graded automatically, with published scores and a DOI.
-- [ ] **More everyday jobs:** georeferencing a scanned map, cleaning a digitised layer, contour lines, profiles, shortest paths, maps in Arabic and French.
-- [ ] **Working in the open QGIS window:** act on the layers that are already loaded, through the existing QGIS MCP servers.
-- [ ] **Change over time:** burn scars, floods and urban growth, with a before and after check and an accuracy table.
+  **You can help:** [send a map that looked fine and was wrong](https://github.com/abdelaalimouid/tellgis/issues/new?template=silent_mistake.yml). No code needed. If your case is used, you are credited.
+
+## Next
+
+- [ ] **2.1, before and after:** what burned, what flooded, from two dates, with the area, an accuracy table, and checks for dates that cannot be compared.
+
+## Later
+
+- [ ] **More everyday jobs:** contour lines, profiles, shortest paths, cleaning a digitised layer, georeferencing a scanned map, maps in Arabic and French.
+- [ ] **Working in the open QGIS window**, on the layers already loaded, through the existing QGIS MCP servers.
+- [ ] **Urban growth** over several years.
 
 ## Checks we would like to add
 
@@ -25,7 +33,7 @@ Each one is a good first contribution. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - [ ] Two dates of the same layer with different codes or borders
 - [ ] Sentinel-1 averaged in decibels
 - [ ] MODIS scale factors and fill values
-- [ ] A raster with no declared nodata value
+- [ ] A numbered rule for rasters with no declared nodata value (today only a warning, and only when there are many zeros)
 
 ## Always
 
