@@ -1,0 +1,28 @@
+name: star plot
+
+# Redraws the plot shown on https://github.com/abdelaalimouid each time someone stars the repository.
+# The pictures live alone in the branch "stars". The daily run is for stars taken back, and moves the date axis.
+on:
+  watch:
+    types: [started]
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stars
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    if: github.repository == 'abdelaalimouid/tellgis'      # not in forks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/make_stars.py --publish
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
