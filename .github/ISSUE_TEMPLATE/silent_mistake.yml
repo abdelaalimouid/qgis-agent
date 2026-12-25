@@ -20,4 +20,16 @@ body:
     id: data
     attributes:
       label: A small example, if you can share one
-      description: A file, or a link to open data. A few rows or pixels are enough.
+      description: A file, or a link to open data. A few rows or pixels are enough. Reports are public, so leave out private data.
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: Can we use it in the benchmark?
+      description: We are building a public set of tasks to test whether AI agents get GIS work right. You can report a mistake without ticking this.
+      options:
+        - label: Yes, you may publish my example in the tellgis benchmark under the CC BY 4.0 licence. I have the right to share it.
+  - type: input
+    id: credit
+    attributes:
+      label: Name to credit
+      description: Only if you ticked the box. Leave it empty to be credited by your GitHub name.
