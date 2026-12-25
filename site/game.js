@@ -5,7 +5,7 @@ const SCENES = [
   { title: "One of these maps shows towns that don't exist.", classes: true,
     ask: "The shore of the Al Massira reservoir, Morocco. Same land cover data, put in the same coordinate system twice. Red is built-up land. Which map is right?",
     maps: [["landcover_wrong", ha(V.landcover.ha_wrong)], ["landcover_right", ha(V.landcover.ha_right)]], right: 1, rule: "GIS401",
-    why: `The red on map A was never built. The classes are numbers: crops are 40, bare ground is 60. Reprojecting with averaging gives values around 50 between the two, and 50 means built-up. Give each pixel the closest class, and ${V.landcover.ha_right} ha become ${V.landcover.ha_wrong} ha, with no error message.` },
+    why: `The red on map A was never built. The classes are numbers: crops are 40, bare ground is 60. Reprojecting with averaging gives values around 50 between the two, and 50 means built-up. So ${V.landcover.ha_right} ha of buildings become ${V.landcover.ha_wrong} ha, with no error message. Classes need the nearest pixel, never an average.` },
   { ask: "Vegetation around Midelt, Morocco, 30 August 2024. Same satellite image, same day. Which one would you put in your report?",
     maps: [["midelt_wrong", ndvi(V.midelt.wrong)], ["midelt_right", ndvi(V.midelt.right)]], right: 1, rule: "SAT101",
     why: `The greener map is wrong: its mean NDVI is ${pct(V.midelt.right, V.midelt.wrong)} % too high. The archive had already subtracted a correction that its own metadata still asks for, so following the metadata subtracts it twice.` },
@@ -53,7 +53,7 @@ function answer(k) {
   });
   const r = $("reveal");
   r.className = "reveal " + (ok ? "good" : "bad");
-  const next = el("button", { textContent: last ? "See your score" : "Next scene", onclick: () => last ? finish() : (show(at + 1), $("count").scrollIntoView({ block: "nearest" })) });
+  const next = el("button", { textContent: last ? "See your score" : "Next scene", onclick: () => last ? finish() : (show(at + 1), $("wrong").scrollIntoView({ block: "nearest" })) });
   r.replaceChildren(el("h2", { textContent: ok ? "You caught it." : "It got past you." }), el("p", { textContent: s.why }),
     el("p", {}, "tellgis stops or warns here: rule ", el("a", { href: `rules.html#${s.rule}`, textContent: s.rule }), "."), el("div", { className: "row" }, next));
   r.hidden = false;
