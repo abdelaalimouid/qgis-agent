@@ -1,0 +1,322 @@
+{
+  "SAT101": {
+    "level": "trap",
+    "group": "Sentinel-2 reflectance",
+    "title": "Offset already applied, but still declared",
+    "what": "Earth Search's sentinel-2-l2a mirror has already subtracted the 0.1 offset from its values, while its metadata still declares that offset. Code that follows the declared scale and offset subtracts it a second time.",
+    "effect": "Every band is 0.1 too low. NDVI goes up and bare ground starts to look vegetated.",
+    "fix": "Read earthsearch:boa_offset_applied first. If it is true, reflectance = value x 0.0001."
+  },
+  "SAT102": {
+    "level": "trap",
+    "group": "Sentinel-2 reflectance",
+    "title": "Offset that has to be subtracted",
+    "what": "Since processing baseline 04.00 (25 January 2022), Sentinel-2 level 2A files store reflectance + 0.1. Older recipes only multiply by 0.0001.",
+    "effect": "Every band is 0.1 too high. Indices shrink towards zero, and a series that crosses January 2022 drops with nothing changing on the ground.",
+    "fix": "reflectance = value x 0.0001 - 0.1, with the scale and offset read from the metadata."
+  },
+  "SAT103": {
+    "level": "warning",
+    "group": "Sentinel-2 reflectance",
+    "title": "Formula assumed: no metadata",
+    "what": "The files have no metadata. The date says the offset should be there, but an export or a mirror may already have applied it.",
+    "effect": "If the assumption is wrong, every band is off by 0.1 and nothing looks odd.",
+    "fix": "Ask where the files come from, or get item.json or MTD_MSIL2A.xml. Otherwise state the assumption in the report."
+  },
+  "SAT104": {
+    "level": "error",
+    "group": "Sentinel-2 reflectance",
+    "title": "Formula unknown",
+    "what": "There is no metadata, the date does not settle it, and the pixels fit both formulas.",
+    "effect": "Any index computed now has an even chance of being wrong.",
+    "fix": "Find out where the files come from before computing anything."
+  },
+  "SAT105": {
+    "level": "error",
+    "group": "Sentinel-2 reflectance",
+    "title": "The pixels contradict the formula",
+    "what": "With the formula the metadata or the date suggests, dark pixels come out as negative reflectance.",
+    "effect": "The offset is probably already in the values, so applying it again skews every index.",
+    "fix": "Check where the files come from. If an export or a mirror applied the offset, use value x 0.0001."
+  },
+  "SAT106": {
+    "level": "warning",
+    "group": "Sentinel-2 reflectance",
+    "title": "Reflectance too low: offset probably subtracted twice",
+    "what": "The visible bands are close to zero, or partly zero or negative, over land.",
+    "effect": "An earlier step probably subtracted the offset twice. The indices look plausible and are wrong.",
+    "fix": "Go back to the raw files and redo the conversion. Ignore this only where the area is mostly water."
+  },
+  "SAT201": {
+    "level": "trap",
+    "group": "Landsat",
+    "title": "Band numbers depend on the satellite",
+    "what": "Red and near infrared are B4 and B5 on Landsat 8 and 9, but B3 and B4 on Landsat 4 to 7.",
+    "effect": "With the wrong pair, NDVI is computed from the wrong bands and still falls between -1 and 1.",
+    "fix": "Map the bands scene by scene, from the satellite in the product id."
+  },
+  "SAT202": {
+    "level": "error",
+    "group": "Landsat",
+    "title": "Satellite unknown",
+    "what": "Nothing in the names, metadata or bands says which Landsat made the scene.",
+    "effect": "Red and near infrared cannot be identified, so any index is a guess.",
+    "fix": "Find the product id or the _MTL file."
+  },
+  "SAT203": {
+    "level": "warning",
+    "group": "Landsat",
+    "title": "Landsat generations mixed in one folder",
+    "what": "The folder holds both Landsat 8/9 and Landsat 4-7 scenes.",
+    "effect": "Band numbers differ, and the sensors measure slightly different reflectance: a change of satellite can look like a change on the ground.",
+    "fix": "Map bands per scene. For a trend, harmonise the sensors or show it on each one alone."
+  },
+  "SAT204": {
+    "level": "warning",
+    "group": "Landsat",
+    "title": "Landsat 7 stripes",
+    "what": "Since 31 May 2003 Landsat 7 images have wedge-shaped gaps, because its scan line corrector failed.",
+    "effect": "Read as zeros, the gaps pull every mean and area towards zero.",
+    "fix": "Treat them as nodata, and report how much of the area was missing."
+  },
+  "SAT205": {
+    "level": "trap",
+    "group": "Landsat",
+    "title": "Two sets of factors in the same metadata file",
+    "what": "The _MTL file of a level 2 product also lists the level 1 factors, under the same key names.",
+    "effect": "The level 1 factors give top-of-atmosphere numbers that do not belong to these files.",
+    "fix": "For SR_ files, read the group LEVEL2_SURFACE_REFLECTANCE_PARAMETERS."
+  },
+  "SAT206": {
+    "level": "warning",
+    "group": "Landsat",
+    "title": "Level 1: not surface reflectance",
+    "what": "These bands are level 1, measured at the top of the atmosphere.",
+    "effect": "Haze and sun angle stay in the values, so dates and sensors cannot be compared directly.",
+    "fix": "Use the level 2 product (L2SP) for any comparison."
+  },
+  "SAT207": {
+    "level": "warning",
+    "group": "Landsat",
+    "title": "Collection 1 and Collection 2 mixed",
+    "what": "The two collections use different scale factors (0.0001 against 0.0000275 - 0.2).",
+    "effect": "Raw values from the two cannot be compared, and one formula cannot serve both.",
+    "fix": "Convert each to reflectance with its own factors, or download everything in Collection 2."
+  },
+  "SAT208": {
+    "level": "error",
+    "group": "Landsat",
+    "title": "The pixels contradict the Landsat formula",
+    "what": "With the documented formula, the reflectance falls outside what land can reflect.",
+    "effect": "The files are not what their names say, or the formula was already applied.",
+    "fix": "Find out where the files come from before computing anything."
+  },
+  "SAT209": {
+    "level": "trap",
+    "group": "Landsat",
+    "title": "Surface temperature is in kelvin",
+    "what": "ST_ bands need value x 0.00341802 + 149, which gives kelvin.",
+    "effect": "Raw values or kelvin reported as degrees Celsius.",
+    "fix": "Convert to kelvin, then subtract 273.15."
+  },
+  "SAT210": {
+    "level": "error",
+    "group": "Landsat",
+    "title": "Implausible surface temperature",
+    "what": "The median temperature is outside what the Earth's surface reaches.",
+    "effect": "The wrong formula, or a file that is not surface temperature.",
+    "fix": "Check how the file was made."
+  },
+  "SAT301": {
+    "level": "warning",
+    "group": "Clouds",
+    "title": "Clouds, and no mask band",
+    "what": "Part of the scene looks like cloud, and the folder has no mask to remove it.",
+    "effect": "Clouds are averaged in as if they were ground. Over vegetation, NDVI drops.",
+    "fix": "Get the mask band (SCL or QA_PIXEL). Otherwise mask with the estimate and say so: it misses thin cloud and shadow."
+  },
+  "SAT302": {
+    "level": "warning",
+    "group": "Clouds",
+    "title": "No mask band: thin cloud cannot be ruled out",
+    "what": "There is no mask band, and the simple haze test finds little or cannot run.",
+    "effect": "Thin cloud and shadows may still be in the scene.",
+    "fix": "Look at a natural colour composite, or get the mask band."
+  },
+  "SAT303": {
+    "level": "warning",
+    "group": "Clouds",
+    "title": "Clouds or shadows to mask",
+    "what": "The mask band marks part of the scene as cloud or shadow.",
+    "effect": "Averaged as they are, they change means, class areas and trends.",
+    "fix": "Exclude the pixels the mask marks, and report the share removed."
+  },
+  "SAT304": {
+    "level": "warning",
+    "group": "Clouds",
+    "title": "Most of the scene is masked",
+    "what": "The mask removes at least half of the pixels.",
+    "effect": "The result rests on whatever was left, which may not represent the area.",
+    "fix": "Take another date, or report how few pixels the result rests on."
+  },
+  "SAT401": {
+    "level": "error",
+    "group": "Files",
+    "title": "No valid pixel",
+    "what": "Every pixel is nodata, or the study area falls outside the image.",
+    "effect": "There is nothing to compute.",
+    "fix": "Check that the image covers the area."
+  },
+  "SAT402": {
+    "level": "warning",
+    "group": "Files",
+    "title": "Some files have a date, others do not",
+    "what": "The folder mixes files with and without a date in their names.",
+    "effect": "Bands from different dates may be combined into one index.",
+    "fix": "Check that the files belong together."
+  },
+  "GIS101": {
+    "level": "error",
+    "group": "Coordinates and distances",
+    "title": "Distances in degrees",
+    "what": "The layer is in latitude and longitude, so a length of 1 is one degree, about 111 km.",
+    "effect": "A 500 m buffer becomes 500 degrees, a slope is close to vertical everywhere, an area is a tiny number.",
+    "fix": "Reproject to the local UTM zone or national grid first, then measure."
+  },
+  "GIS102": {
+    "level": "error",
+    "group": "Coordinates and distances",
+    "title": "Measuring in Web Mercator",
+    "what": "EPSG:3857, the system of web maps, stretches distances as you move away from the equator.",
+    "effect": "In Morocco, distances come out about 1.2 times and areas about 1.4 times too large. In Paris, areas are 2.3 times too large.",
+    "fix": "Reproject to the local UTM zone or national grid before any distance, buffer or area."
+  },
+  "GIS103": {
+    "level": "error",
+    "group": "Coordinates and distances",
+    "title": "No coordinate system",
+    "what": "The file does not say which coordinate system its numbers are in.",
+    "effect": "QGIS draws it somewhere, often on top of nothing, and every overlay comes back empty.",
+    "fix": "Find the system with the data's source and assign it. Assigning is not reprojecting."
+  },
+  "GIS104": {
+    "level": "error",
+    "group": "Coordinates and distances",
+    "title": "The layers do not meet",
+    "what": "Two layers that should cover the same place are far apart: latitude and longitude swapped, or a wrong coordinate system.",
+    "effect": "The tool runs and returns an empty or zero result.",
+    "fix": "Compare the two extents. Swap X and Y, or assign the right system."
+  },
+  "GIS201": {
+    "level": "error",
+    "group": "Tables and joins",
+    "title": "Keys that almost match",
+    "what": "The keys differ only by leading zeros, spaces or capitals: 01 became 1 when the table went through a spreadsheet.",
+    "effect": "The rows stay empty and look like places with no data.",
+    "fix": "Clean the key on both sides (same length, same type), then join again."
+  },
+  "GIS202": {
+    "level": "warning",
+    "group": "Tables and joins",
+    "title": "Rows with no match",
+    "what": "Some rows of the layer are not in the table.",
+    "effect": "They are empty after the join. Read as zeros, they pull every total and mean down.",
+    "fix": "List them, decide with the user, and show them as no data."
+  },
+  "GIS203": {
+    "level": "warning",
+    "group": "Tables and joins",
+    "title": "Repeated keys",
+    "what": "A key appears more than once in the table, and a one-to-one join keeps the first row only.",
+    "effect": "Totals are too small, with nothing to show it.",
+    "fix": "Add the rows up by key first, or ask which one is right."
+  },
+  "GIS204": {
+    "level": "warning",
+    "group": "Tables and joins",
+    "title": "Rows without coordinates",
+    "what": "Some rows of the table have no usable coordinates: empty cells, or decimal commas read as text.",
+    "effect": "They are missing from the map and from every count.",
+    "fix": "Fix the coordinates, or say how many rows were left out."
+  },
+  "GIS301": {
+    "level": "warning",
+    "group": "Shapes, areas and counts",
+    "title": "Invalid shapes",
+    "what": "A polygon's border crosses itself or doubles back.",
+    "effect": "Overlays skip it or measure it wrong, depending on the tool.",
+    "fix": "Run Fix geometries, then check that the total area has not changed."
+  },
+  "GIS302": {
+    "level": "error",
+    "group": "Shapes, areas and counts",
+    "title": "Areas that do not add up",
+    "what": "The parts of an area make more or less than the whole.",
+    "effect": "Overlaps are counted twice, or a piece was lost in the overlay.",
+    "fix": "Dissolve what overlaps, fix invalid shapes, or name the part that is not covered."
+  },
+  "GIS303": {
+    "level": "warning",
+    "group": "Shapes, areas and counts",
+    "title": "Points not counted once",
+    "what": "The zones count more or fewer points than there are.",
+    "effect": "Points outside every zone are lost, and points in overlapping zones count twice.",
+    "fix": "Look at the leftover points, and report how many there are."
+  },
+  "GIS401": {
+    "level": "error",
+    "group": "Rasters and terrain",
+    "title": "Classes blended by resampling",
+    "what": "A class raster was reprojected or resized with an averaging method.",
+    "effect": "Between water (1) and forest (3) appears a line of towns (2) that does not exist.",
+    "fix": "Use nearest neighbour for classes. Keep bilinear or cubic for measurements."
+  },
+  "GIS402": {
+    "level": "warning",
+    "group": "Rasters and terrain",
+    "title": "Watershed cut by the edge",
+    "what": "The basin reaches the edge of the elevation model.",
+    "effect": "Its area is too small: the rest of it lies outside the file.",
+    "fix": "Use a larger elevation model and run it again."
+  },
+  "GIS403": {
+    "level": "warning",
+    "group": "Rasters and terrain",
+    "title": "Outlet beside the stream",
+    "what": "Almost nothing drains to the point given.",
+    "effect": "The basin is a few pixels instead of a valley.",
+    "fix": "Move the point onto the stream, or raise the snapping distance."
+  },
+  "GIS404": {
+    "level": "warning",
+    "group": "Rasters and terrain",
+    "title": "Zones with too few pixels",
+    "what": "A zone is small compared with the pixels.",
+    "effect": "Its mean rests on a handful of values, or is empty.",
+    "fix": "Use a finer raster, merge the small zones, or leave them out and say so."
+  },
+  "GIS501": {
+    "level": "warning",
+    "group": "Maps",
+    "title": "A total shown as a shade",
+    "what": "Zones of different sizes are coloured by a raw count.",
+    "effect": "The map mostly shows which zones are large.",
+    "fix": "Divide by the area or the population, or use symbols that grow with the count."
+  },
+  "GIS502": {
+    "level": "error",
+    "group": "Maps",
+    "title": "Classes nobody can tell apart",
+    "what": "All the classes are drawn in one colour, because the colour ramp was not found, or the legend rounds them to the same numbers.",
+    "effect": "The map or its legend shows no difference between zones, and nothing says why.",
+    "fix": "Use a built-in ramp such as QgsColorBrewerColorRamp, and enough decimals in the legend."
+  },
+  "GIS503": {
+    "level": "warning",
+    "group": "Maps",
+    "title": "A north arrow or logo that is not there",
+    "what": "The picture's path does not exist on this computer.",
+    "effect": "The map is exported with a gap where the arrow should be.",
+    "fix": "Point the picture to a file that exists, and keep logos in the project folder."
+  }
+}

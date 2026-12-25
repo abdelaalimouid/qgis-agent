@@ -23,10 +23,10 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: QGIS from conda-forge
-        uses: mamba-org/setup-micromamba@v2
+        uses: mamba-org/setup-micromamba@v3
         with:
           environment-name: qgis
           create-args: qgis pytest
@@ -37,7 +37,7 @@ jobs:
         run: python -c "from qgis.core import Qgis; from osgeo import gdal; print('QGIS', Qgis.version(), 'GDAL', gdal.__version__)"
 
       - name: Launcher finds QGIS
-        run: bash skills/qgis-agent/scripts/qgis_python.sh --info
+        run: bash skills/tellgis/scripts/qgis_python.sh --info
 
       - name: Tests
         run: python -m pytest -v -W ignore::DeprecationWarning
@@ -49,7 +49,7 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install QGIS (long-term release)
         shell: pwsh
@@ -71,6 +71,30 @@ jobs:
         shell: cmd
         run: call "%QGIS_PYTHON_BAT%" -c "from qgis.core import Qgis; from osgeo import gdal; print('QGIS', Qgis.version(), 'GDAL', gdal.__version__)"
 
+      - name: Launcher finds QGIS by itself
+        shell: cmd
+        run: |
+          set "QGIS_PYTHON_BAT="
+          call skills\tellgis\scripts\qgis_python.bat --info
+
       - name: Tests
         shell: cmd
         run: call "%QGIS_PYTHON_BAT%" -m pytest -v -W ignore::DeprecationWarning
+
+  command:
+    # tellgis check, on its own: no QGIS, rasters read with rasterio
+    name: Command, ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install . pytest pillow
+      - run: tellgis demo
+      - run: python -m pytest -v tests/test_command.py tests/test_manifests.py

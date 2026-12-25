@@ -1,17 +1,17 @@
 cff-version: 1.2.0
-message: "If this skill helps with a report or a paper, please cite it."
+message: "If this tool helps with a report or a paper, please cite it."
 type: software
-title: "qgis-agent: an agent skill for working in QGIS"
-abstract: "An agent skill for Claude Code and Codex, for working in QGIS and remote sensing: approved plan, numbered PyQGIS scripts, result checks and a factual work report."
+title: "tellgis: QGIS work by asking, with checked results"
+abstract: "A skill that lets AI agents do QGIS and remote sensing work from a plain request, with numbered checks for the mistakes that give a wrong map and no error message."
 authors:
   - family-names: Mouid
     given-names: Abdelaali
     affiliation: "Institut National des Postes et Télécommunications (INPT), Rabat"
-version: 1.3.0
-date-released: 2026-12-04
+version: 2.0.0
+date-released: 2026-12-24
 license: MIT
-repository-code: "https://github.com/abdelaalimouid/qgis-agent"
-url: "https://github.com/abdelaalimouid/qgis-agent"
+repository-code: "https://github.com/abdelaalimouid/tellgis"
+url: "https://github.com/abdelaalimouid/tellgis"
 keywords:
   - QGIS
   - PyQGIS
@@ -19,4 +19,6 @@ keywords:
   - Codex
   - remote sensing
   - Sentinel-2
+  - Landsat
+  - data quality
   - NDVI

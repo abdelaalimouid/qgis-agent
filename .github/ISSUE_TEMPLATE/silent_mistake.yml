@@ -1,0 +1,23 @@
+name: A map that looked fine and was wrong
+description: Tell us about a mistake with no error message. No code needed.
+labels: [silent mistake]
+body:
+  - type: textarea
+    id: case
+    attributes:
+      label: What happened
+      description: The data, what was done, and what the map or the figure showed.
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What was right, and how you found out
+      description: A second calculation, a known value, someone who knew the place...
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: A small example, if you can share one
+      description: A file, or a link to open data. A few rows or pixels are enough.

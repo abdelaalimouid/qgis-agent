@@ -1,4 +1,4 @@
-"""Live check against the Earth Search catalogue (needs internet). Run with QGIS_AGENT_LIVE=1.
+"""Live check against the Earth Search catalogue (needs internet). Run with TELLGIS_LIVE=1.
 Searches a known clear date over Khénifra, downloads a small patch from both collections and checks that
 they give the same reflectance, with plausible visible values (no double offset)."""
 import os
@@ -9,7 +9,7 @@ import pytest
 from conftest import run_script
 
 pytestmark = [pytest.mark.network,
-              pytest.mark.skipif(os.environ.get("QGIS_AGENT_LIVE") != "1", reason="set QGIS_AGENT_LIVE=1 to run")]
+              pytest.mark.skipif(os.environ.get("TELLGIS_LIVE") != "1", reason="set TELLGIS_LIVE=1 to run")]
 
 BBOX = ["-5.6997", "32.9064", "-5.6372", "32.9618"]
 EXTENT = ["249500", "3646140", "251500", "3648140"]          # 2 km x 2 km in EPSG:32630

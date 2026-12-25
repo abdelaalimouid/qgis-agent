@@ -1,23 +1,26 @@
 {
-  "name": "qgis-agent",
+  "name": "tellgis",
   "owner": {
     "name": "Abdelaali Mouid",
     "url": "https://github.com/abdelaalimouid"
   },
   "metadata": {
-    "description": "Claude Code skill for working in QGIS and remote sensing"
+    "description": "tellgis: QGIS work by asking, with checked results"
   },
   "plugins": [
     {
-      "name": "qgis-agent",
+      "name": "tellgis",
       "source": "./",
-      "description": "A working method and tools for driving QGIS with Claude Code: approved plan, numbered PyQGIS scripts, result checks, factual work report.",
-      "version": "1.3.0",
+      "description": "Does QGIS work from a plain request and checks the result for mistakes that never show an error: tables, joins, buffers, areas, terrain, maps, Sentinel-2 and Landsat.",
+      "version": "2.0.0",
       "author": {
         "name": "Abdelaali Mouid"
       },
-      "homepage": "https://github.com/abdelaalimouid/qgis-agent",
+      "homepage": "https://abdelaalimouid.github.io/tellgis/",
       "category": "productivity"
     }
-  ]
+  ],
+  "renames": {
+    "qgis-agent": "tellgis"
+  }
 }

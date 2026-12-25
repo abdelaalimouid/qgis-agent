@@ -1,13 +1,22 @@
 {
-  "name": "qgis-agent",
-  "description": "A working method and tools for driving QGIS with Claude Code: approved plan, numbered PyQGIS scripts, result checks and a factual work report. Sentinel-2, spectral indices, classification, class areas, maps.",
-  "version": "1.3.0",
+  "name": "tellgis",
+  "description": "Does QGIS work from a plain request and checks the result for mistakes that never show an error: tables, joins, buffers, areas, terrain, maps, Sentinel-2 and Landsat.",
+  "version": "2.0.0",
   "author": {
     "name": "Abdelaali Mouid",
     "url": "https://github.com/abdelaalimouid"
   },
-  "homepage": "https://github.com/abdelaalimouid/qgis-agent",
-  "repository": "https://github.com/abdelaalimouid/qgis-agent",
+  "homepage": "https://abdelaalimouid.github.io/tellgis/",
+  "repository": "https://github.com/abdelaalimouid/tellgis",
   "license": "MIT",
-  "keywords": ["qgis", "pyqgis", "gis", "remote-sensing", "sentinel-2", "ndvi", "earth-observation"]
+  "keywords": [
+    "qgis",
+    "pyqgis",
+    "gis",
+    "maps",
+    "remote-sensing",
+    "sentinel-2",
+    "landsat",
+    "data-quality"
+  ]
 }
