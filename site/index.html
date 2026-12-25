@@ -12,35 +12,52 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="wrap"><a class="brand" href="./">tellgis</a>
-<nav aria-label="Site"><a href="#ask-for">What to ask</a><a href="#install">Install</a><a href="https://github.com/abdelaalimouid/tellgis">GitHub</a></nav></div></header>
+<header><div class="wrap"><a class="brand" href="./"><img src="img/logo.svg" alt="" width="32" height="32">tellgis</a>
+<nav aria-label="Site"><a href="#wrong">Spot the wrong map</a><a href="#ask-for">What to ask</a><a href="#install">Install</a><a href="https://github.com/abdelaalimouid/tellgis">GitHub</a></nav></div></header>
 <main>
 <div class="hero"><div class="wrap">
-  <div>
+  <div class="pitch">
     <h1>Ask for the map. Get one you can trust.</h1>
-    <p>tellgis lets an AI agent do your QGIS work. You say what you need in plain words. It proposes the steps, runs them with QGIS's own tools, and checks the result for the mistakes that never show an error.</p>
-    <div class="row"><a class="btn" href="#install">Install it</a><a class="btn quiet" href="#wrong">Find the wrong map</a></div>
+    <p class="lead">Say what you need in plain words. An AI agent does the work in QGIS, and tellgis checks it for the mistakes that never show an error.</p>
+    <div class="row"><a class="btn" href="#install">Install it</a><a class="btn quiet" href="https://github.com/abdelaalimouid/tellgis">See the code</a></div>
+    <h2 id="pick">Pick a request</h2>
+    <ul class="asks" id="asks" aria-labelledby="pick"><li>How much of the Ifrane park is forest?</li></ul>
+    <p class="small">Real results from the Middle Atlas, Morocco, made with tellgis's own recipes and checks.</p>
   </div>
-  <img src="img/demo.gif" width="800" height="450" alt="Demo: a plain request for a vegetation map around Azrou, the plan, the downloaded image, the classes and their areas, the checks and the finished map.">
+  <figure class="answer">
+    <p class="result" id="result" role="status">29,959 ha, 50 % of the park.</p>
+    <img id="map" src="img/ask/forest.webp" width="1080" height="1260" alt="The map for: How much of the Ifrane park is forest?">
+    <figcaption>
+      <ul class="legend" id="legend"></ul>
+      <ul class="said" id="said"></ul>
+      <p class="small" id="where">Forests and park limits from OpenStreetMap</p>
+    </figcaption>
+  </figure>
 </div></div>
 
 <div class="spot" id="wrong"><div class="wrap">
-  <p class="count" id="count">Scene 1 of 5</p>
-  <h2 class="big" id="title">One of these maps shows towns that don't exist.</h2>
-  <p class="ask" id="ask"></p>
-  <div class="maps" id="maps"></div>
-  <div class="scale" id="scale" aria-hidden="true"></div>
-  <div class="reveal" id="reveal" role="status" hidden></div>
-  <noscript><p class="ask">The maps need JavaScript. The <a href="rules.html" style="color:#fff">list of mistakes</a> doesn't.</p></noscript>
+  <div class="say">
+    <p class="count" id="count">Scene 1 of 5</p>
+    <h2 class="big" id="title">One of these maps shows towns that don't exist.</h2>
+    <p class="ask" id="ask"></p>
+    <div class="reveal" id="reveal" role="status" hidden></div>
+    <noscript><p class="ask">The maps need JavaScript. The <a href="rules.html">list of mistakes</a> doesn't.</p></noscript>
+  </div>
+  <div class="see">
+    <div class="maps" id="maps"></div>
+    <div class="scale" id="scale" aria-hidden="true"></div>
+  </div>
 </div></div>
 
-<section id="ask-for"><div class="wrap">
-  <h2>What to ask, and what gets checked</h2>
-  <p class="measure">Every job ends with a check for the mistake people usually make there. If the result would be wrong, the agent stops and says why.</p>
+<section id="ask-for"><div class="wrap side">
+  <div><h2>What to ask, and what gets checked</h2>
+  <p>Every job ends with a check for the mistake people usually make there. If the result would be wrong, the agent stops and says why.</p>
+  <p>Any other QGIS tool works too, with the general checks. <a href="rules.html">Read all the mistakes it knows</a>.</p></div>
   <table class="jobs">
       <tr><th>You ask</th><th>It checks for</th></tr>
       <tr><td>Put this Excel file on a map</td><td>Swapped or missing coordinates</td></tr>
@@ -58,19 +75,16 @@
       <tr><td>One map per commune</td><td>Missing pages</td></tr>
       <tr><td>Vegetation, water or burn scars from Sentinel-2 or Landsat</td><td>Wrong formula, wrong bands, clouds averaged in</td></tr>
   </table>
-  <p style="margin-top:20px">Any other QGIS tool works too, with the general checks. <a href="rules.html">Read all the mistakes it knows</a>.</p>
 </div></section>
 
-<section class="pale"><div class="wrap two">
+<section class="pale"><div class="wrap film">
+  <img src="img/demo.gif" width="800" height="450" loading="lazy" alt="Demo: a plain request for a vegetation map around Azrou, the plan, the downloaded image, the classes and their areas, the checks and the finished map.">
   <div>
     <h2>You stay in charge</h2>
     <p>It shows you a plan and waits for your approval before a long job. Each step is a numbered script built on QGIS's own tools, with the menu path beside it, so you can redo it by hand or on another area.</p>
     <p>At the end the project opens in QGIS, with a short report: the data, the steps, the results, the checks and the limits.</p>
-  </div>
-  <div>
-    <h2>What stays yours</h2>
-    <p>Drawing features by hand, knowing the ground, and deciding what a map means.</p>
-    <p>A clean report means none of the known mistakes was found. It doesn't mean the map is right, so look at it before you hand it in.</p>
+    <h3>What stays yours</h3>
+    <p>Drawing features by hand, knowing the ground, and deciding what a map means. A clean report means none of the known mistakes was found. It doesn't mean the map is right, so look at it before you hand it in.</p>
   </div>
 </div></section>
 
@@ -79,10 +93,10 @@
   <div class="two">
     <div>
       <p>You need QGIS 3 or 4, and an AI agent that can run commands on your computer, such as Claude Code or Codex. A chat in the browser can't do it.</p>
-<pre>npx skills add abdelaalimouid/tellgis</pre>
+<pre data-copy><code>npx skills add abdelaalimouid/tellgis</code></pre>
       <p>Or as a plugin, inside Claude Code:</p>
-<pre>/plugin marketplace add abdelaalimouid/tellgis
-/plugin install tellgis@tellgis</pre>
+<pre data-copy><code>/plugin marketplace add abdelaalimouid/tellgis</code></pre>
+<pre data-copy><code>/plugin install tellgis@tellgis</code></pre>
       <p>Without either, <a href="https://github.com/abdelaalimouid/tellgis/releases/latest/download/tellgis.zip">download the zip</a> and unzip it into your agent's skills folder.</p>
       <p>Then open your project folder and ask:</p>
       <blockquote>Put wells.csv on a map with the communes, and tell me how many wells each one has.</blockquote>
@@ -90,17 +104,19 @@
     <div>
       <h3>Only checking satellite images?</h3>
       <p>That part also runs on its own, with no QGIS and no AI agent. With <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> installed, this checks four real scenes and shows what each mistake would have cost:</p>
-<pre>uvx --from git+https://github.com/abdelaalimouid/tellgis tellgis demo</pre>
+<pre data-copy><code>uvx --from git+https://github.com/abdelaalimouid/tellgis tellgis demo</code></pre>
       <p>Then try a folder of your own Sentinel-2 or Landsat bands:</p>
-<pre>uvx --from git+https://github.com/abdelaalimouid/tellgis tellgis check my_folder</pre>
+<pre data-copy><code>uvx --from git+https://github.com/abdelaalimouid/tellgis tellgis check my_folder</code></pre>
     </div>
   </div>
 </div></section>
 </main>
 <footer><div class="wrap">
   <span>Made by <a href="https://github.com/abdelaalimouid">Abdelaali Mouid</a>, Rabat. MIT licence. Formerly qgis-agent. An independent project, not affiliated with QGIS.org.</span>
-  <span>Contains modified Copernicus Sentinel data 2021 to 2026. Land cover: ESA WorldCover 2021, CC BY 4.0. Landsat imagery courtesy of the U.S. Geological Survey.</span>
+  <span>Contains modified Copernicus Sentinel data 2021 to 2026. Terrain: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018. Forests and park: © OpenStreetMap contributors. Land cover: ESA WorldCover 2021, CC BY 4.0. Landsat imagery courtesy of the U.S. Geological Survey.</span>
 </div></footer>
+<script src="ask.js"></script>
+<script src="page.js"></script>
 <script src="spot.js"></script>
 <script src="game.js"></script>
 </body>

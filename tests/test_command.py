@@ -216,6 +216,17 @@ def test_the_page_only_links_to_rules_and_images_that_exist():
         assert (ROOT / "site" / src).exists(), src
 
 
+def test_the_requests_shown_on_the_page_are_complete():
+    asks = json.loads(re.search(r"const ASKS = (.*);", (ROOT / "site" / "ask.js").read_text(encoding="utf-8"), re.S)[1])
+    page = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    assert len(asks) == 6
+    for a in asks:
+        assert (ROOT / "site" / "img" / "ask" / f"{a['id']}.webp").exists(), a["id"]
+        assert a["result"] and a["legend"] and a["said"], a["id"]
+        assert not re.search(r"^(error|warning|stop)", "\n".join(a["said"]), re.M | re.I), a["id"]
+    assert asks[0]["ask"] in page and asks[0]["result"] in page          # what people see without JavaScript
+
+
 def test_opening_a_project_picks_the_right_program(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location("open_project", SCRIPTS / "open_project.py")
     op = importlib.util.module_from_spec(spec)
