@@ -8,6 +8,7 @@ Two things grow together: the jobs it can do, and the mistakes it can catch. Ide
 
 - [x] **1.0 to 1.3**, as `qgis-agent`: the method for working in QGIS, Sentinel-2 search and download, checks for satellite folders, Landsat, trends over years, tests on Linux, macOS and Windows
 - [x] **2.0**, as `tellgis`: thirteen everyday jobs that check themselves, 40 numbered mistakes, a watershed without GRASS, a Windows launcher, the project opened in QGIS at the end, and a command that checks satellite data with no QGIS
+- [x] **2.1**: the satellite checker on its own, for any Python user: `pip install tellgis`, as a command or from code
 
 ## Now
 
@@ -16,7 +17,7 @@ Two things grow together: the jobs it can do, and the mistakes it can catch. Ide
 
 ## Next
 
-- [ ] **2.1, before and after:** what burned, what flooded, from two dates, with the area, an accuracy table, and checks for dates that cannot be compared.
+- [ ] **2.2, before and after:** what burned, what flooded, from two dates, with the area, an accuracy table, and checks for dates that cannot be compared.
 
 ## Later
 

@@ -4,9 +4,11 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-26
+
 ### Added
 - The satellite checker can be called from Python: `tellgis.check("my_folder")` returns the report as a dictionary.
-- The checker is ready for PyPI, with its own page (`docs/pypi.md`). A version tag publishes it from GitHub, with no stored password.
+- The satellite checker is on PyPI: `pip install tellgis`, with no QGIS and no AI agent. Each version is published from GitHub, with no stored password.
 
 ## [2.0.1] - 2026-12-26
 
@@ -115,7 +117,8 @@ Imagery that is already in the folder (sent by someone, downloaded by hand or wi
 ### Added
 - First public release: the `qgis-agent` skill (method, references, templates), helper scripts for QGIS, Sentinel-2 search and download, data and project checks, the method guide and an example map.
 
-[Unreleased]: https://github.com/abdelaalimouid/tellgis/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/abdelaalimouid/tellgis/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/abdelaalimouid/tellgis/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/abdelaalimouid/tellgis/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/abdelaalimouid/tellgis/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/abdelaalimouid/tellgis/compare/v1.2.1...v1.3.0
