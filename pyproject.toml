@@ -5,15 +5,18 @@ build-backend = "hatchling.build"
 [project]
 name = "tellgis"
 dynamic = ["version"]
-description = "QGIS work by asking an AI agent, with checked results. This package is the standalone satellite data checker."
-readme = "README.md"
+description = "A linter for satellite data: finds the mistakes in Sentinel-2 and Landsat folders that never show an error."
+readme = "docs/pypi.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [{ name = "Abdelaali Mouid" }]
 keywords = ["remote-sensing", "sentinel-2", "landsat", "ndvi", "gis", "linter", "earth-observation"]
 classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
   "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
   "Topic :: Scientific/Engineering :: GIS",
   "Programming Language :: Python :: 3",
 ]
@@ -22,6 +25,7 @@ dependencies = ["numpy", "rasterio>=1.3"]
 [project.urls]
 Homepage = "https://abdelaalimouid.github.io/tellgis/"
 Source = "https://github.com/abdelaalimouid/tellgis"
+Issues = "https://github.com/abdelaalimouid/tellgis/issues"
 Changelog = "https://github.com/abdelaalimouid/tellgis/blob/main/CHANGELOG.md"
 
 [project.scripts]
@@ -31,7 +35,7 @@ tellgis = "tellgis.cli:main"
 path = "tellgis/__init__.py"
 
 [tool.hatch.build.targets.sdist]
-include = ["/tellgis", "/skills/tellgis/scripts", "/README.md", "/LICENSE"]
+include = ["/tellgis", "/skills/tellgis/scripts", "/docs/pypi.md", "/LICENSE"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["tellgis"]

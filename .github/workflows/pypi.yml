@@ -1,0 +1,60 @@
+name: pypi
+
+# Pushing a version tag publishes the satellite checker on PyPI (pip install tellgis).
+# There is no password or token: PyPI trusts this file, in this repository, with the environment "pypi"
+# (https://docs.pypi.org/trusted-publishers/). Started by hand, it builds and tests the package but publishes nothing.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and try the package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Check the tag matches the version
+        if: github.ref_type == 'tag'
+        run: grep -q "^__version__ = \"${GITHUB_REF_NAME#v}\"$" tellgis/__init__.py || { echo "tellgis/__init__.py is not at $GITHUB_REF_NAME"; exit 1; }
+
+      - run: python -m pip install --quiet build twine
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+
+      - name: Install the built package on its own and use it
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/pip" install --quiet dist/*.whl
+          cd "$RUNNER_TEMP"
+          clean/bin/tellgis demo
+          clean/bin/python -c "import tellgis, os; r = tellgis.check(os.path.join(os.path.dirname(tellgis.__file__), 'demo_data', 'midelt_mirror')); assert 'SAT101' in [f['rule'] for f in r['findings']]"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: Publish on PyPI
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/tellgis/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

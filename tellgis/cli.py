@@ -88,10 +88,10 @@ def cmd_demo(argv):
     return 0
 
 
-def quiet_report(ci, folder):
+def quiet_report(ci, folder, area=None):
     """The report of a folder as a dictionary, with nothing printed."""
     with contextlib.redirect_stdout(io.StringIO()):
-        return json.loads(json.dumps(ci.main([folder, "--json"])))
+        return json.loads(json.dumps(ci.main([folder, "--json"] + (["--area", os.fspath(area)] if area else []))))
 
 
 def cmd_rules(argv):

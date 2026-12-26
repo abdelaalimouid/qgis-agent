@@ -159,6 +159,31 @@ def test_exit_codes(tmp_path):
     assert run("explain", "SAT999")[0] == 2
 
 
+def test_from_python(tmp_path):
+    """tellgis.check() gives the same report as the command, prints nothing, and refuses a wrong path."""
+    import tellgis
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        report = tellgis.check(DEMO / "midelt_mirror")
+    assert out.getvalue() == ""
+    assert report == json.loads(run("check", DEMO / "midelt_mirror", "--json")[1])
+    assert "SAT101" in [f["rule"] for f in report["findings"]]
+    with pytest.raises(NotADirectoryError):
+        tellgis.check(tmp_path / "nothing")
+    with pytest.raises(FileNotFoundError):
+        tellgis.check(DEMO / "midelt_mirror", area=tmp_path / "nothing.geojson")
+
+
+def test_the_pypi_page():
+    """It is shown outside GitHub, so every link is complete, and the example is what the demo prints."""
+    page = (ROOT / "docs" / "pypi.md").read_text(encoding="utf-8")
+    assert all(u.startswith("https://") for u in re.findall(r"\]\(([^)]+)\)", page))
+    example = re.search(r"```text\n(.*?)```", page, re.S).group(1)
+    assert example.strip() in run("demo")[1]
+    for option in re.findall(r"`(--[a-z-]+)", page):
+        assert option in run("check", "--help")[1], option
+
+
 def test_explain_version_rules_and_demo(tmp_path):
     code, text = run("explain", "gis401")
     assert code == 0 and RULES["GIS401"]["fix"] in text

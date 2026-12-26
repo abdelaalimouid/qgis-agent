@@ -1254,7 +1254,7 @@ def main(argv=None):
 def finish(a):
     if REPORT["scenes"]:
         summary()
-        say("\nWrite the formula, its evidence and the cloud figure into the plan and the work report.")
+        say("\nWrite the formula, its evidence and the cloud figure into your report.")
     if a.json:
         print(json.dumps({"folder": a.folder, "area": a.area, **REPORT}, indent=1))
     return REPORT
