@@ -12,6 +12,25 @@ sys.path.insert(0, SKILL_SCRIPTS)      # the skill's scripts folder
 import gis_checks as check             # an "error" stops the script, a "warning" goes in the report
 ```
 
+These are all the checks. A layer is a path or a loaded layer; you do not need to open `gis_checks.py`.
+
+| Call | It makes sure that |
+|---|---|
+| `check.metres(layer)` | distances and areas come out in metres |
+| `check.meet(a, b, near=False)` | the two layers cover the same place |
+| `check.decimals(table, "x", "y")` | decimal commas are read; returns the table with `x_number` and `y_number` |
+| `check.table_points(table, layer)` | every row of the table became a point |
+| `check.join_keys(layer, field, table, field)` | the codes match, with their leading zeros |
+| `check.valid(layer)` | no polygon is broken |
+| `check.areas_add_up(parts, whole)` | the parts add up to the whole (layers, or areas in m²) |
+| `check.all_counted(counts, field, points)` | every point fell in exactly one zone |
+| `check.zones_covered(layer, count_field)` | each zone holds enough pixels |
+| `check.same_classes(before, after)` | no class was invented by resampling |
+| `check.not_a_raw_count(layer, field, expression)` | zones are not shaded by a raw total |
+| `check.colours(layer)` | the classes can be told apart |
+| `check.printed(layout, *files)` | the page is not empty and the files exist |
+| `check.ok(text)`, `check.WrongResult(text)` | print a check of your own, or raise it to stop |
+
 | The user says | Job |
 |---|---|
 | "put this Excel or CSV on a map" | [1](#1-a-table-with-coordinates-on-the-map) |

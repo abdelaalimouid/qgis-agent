@@ -12,7 +12,7 @@
       "name": "tellgis",
       "source": "./",
       "description": "Does QGIS work from a plain request and checks the result for mistakes that never show an error: tables, joins, buffers, areas, terrain, maps, Sentinel-2 and Landsat.",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "author": {
         "name": "Abdelaali Mouid"
       },

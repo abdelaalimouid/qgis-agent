@@ -4,6 +4,11 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-26
+
+### Changed
+- The skill is lighter. `SKILL.md`, which an agent reads for every request, is less than half as long. Most satellite details are now in `references/remote_sensing.md`, read when a request needs them, and `references/everyday.md` lists every check with its arguments, so the agent no longer reads their code. No rule or check was removed.
+
 ## [2.0.0] - 2026-12-24
 
 qgis-agent becomes **tellgis**. It does everyday QGIS work from a plain request, and each job checks itself for the mistake people usually make there.
@@ -106,7 +111,11 @@ Imagery that is already in the folder (sent by someone, downloaded by hand or wi
 ### Added
 - First public release: the `qgis-agent` skill (method, references, templates), helper scripts for QGIS, Sentinel-2 search and download, data and project checks, the method guide and an example map.
 
-[Unreleased]: https://github.com/abdelaalimouid/qgis-agent/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/abdelaalimouid/tellgis/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/abdelaalimouid/tellgis/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/abdelaalimouid/tellgis/compare/v1.3.0...v2.0.0
+[1.3.0]: https://github.com/abdelaalimouid/tellgis/compare/v1.2.1...v1.3.0
+[1.2.1]: https://github.com/abdelaalimouid/tellgis/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/abdelaalimouid/qgis-agent/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/abdelaalimouid/qgis-agent/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/abdelaalimouid/qgis-agent/compare/v1.0.2...v1.1.0
