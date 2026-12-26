@@ -4,6 +4,9 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
+### Changed
+- The README and the website give the short install command, `pip install tellgis`.
+
 ## [2.1.0] - 2026-12-26
 
 ### Added

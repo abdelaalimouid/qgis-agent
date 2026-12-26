@@ -104,19 +104,20 @@ Working on files you already have needs no network. Downloads use these hosts:
 
 ## Only checking satellite images?
 
-That part also runs on its own, with no QGIS and no AI agent. With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, this checks four real scenes and shows what each mistake would have cost:
+That part also runs on its own, with no QGIS and no AI agent. It is [on PyPI](https://pypi.org/project/tellgis/) for Python 3.10 or later. The demo checks four real scenes and shows what each mistake would have cost:
 
 ```bash
-uvx --from git+https://github.com/abdelaalimouid/tellgis tellgis demo
+pip install tellgis
+tellgis demo
 ```
 
 Then try a folder of your own Sentinel-2 (level 2A) or Landsat (4 to 9, Collection 2) bands:
 
 ```bash
-uvx --from git+https://github.com/abdelaalimouid/tellgis tellgis check my_folder
+tellgis check my_folder
 ```
 
-It gives the formula that turns the values into reflectance, what to mask, and how far off the vegetation, water, moisture and burn indices would be without it. `--area zone.geojson` measures inside your study area, `--json` is for scripts, and the exit code is 1 when nothing should be computed yet.
+It gives the formula that turns the values into reflectance, what to mask, and how far off the vegetation, water, moisture and burn indices would be without it. `--area zone.geojson` measures inside your study area, `--json` is for scripts, `tellgis.check("my_folder")` gives the same report in Python, and the exit code is 1 when nothing should be computed yet.
 
 ## Add the mistake that got you
 

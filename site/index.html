@@ -103,10 +103,11 @@
     </div>
     <div>
       <h3>Only checking satellite images?</h3>
-      <p>That part also runs on its own, with no QGIS and no AI agent. With <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> installed, this checks four real scenes and shows what each mistake would have cost:</p>
-<pre data-copy><code>uvx --from git+https://github.com/abdelaalimouid/tellgis tellgis demo</code></pre>
+      <p>That part also runs on its own, with no QGIS and no AI agent. It is <a href="https://pypi.org/project/tellgis/">on PyPI</a> for Python 3.10 or later. The demo checks four real scenes and shows what each mistake would have cost:</p>
+<pre data-copy><code>pip install tellgis
+tellgis demo</code></pre>
       <p>Then try a folder of your own Sentinel-2 or Landsat bands:</p>
-<pre data-copy><code>uvx --from git+https://github.com/abdelaalimouid/tellgis tellgis check my_folder</code></pre>
+<pre data-copy><code>tellgis check my_folder</code></pre>
     </div>
   </div>
 </div></section>
