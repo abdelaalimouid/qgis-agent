@@ -72,3 +72,19 @@ def test_the_old_name_only_appears_where_it_explains_the_change():
             if "qgis-agent" in p.read_text(encoding="utf-8"):
                 found.add(rel)
     assert found <= allowed, sorted(found - allowed)
+
+
+def test_the_skill_stays_light():
+    """An agent reads SKILL.md for every request, even a small one. Details belong in references/, read when needed."""
+    text = (ROOT / "skills" / "tellgis" / "SKILL.md").read_text(encoding="utf-8")
+    assert len(text) < 10_000, f"SKILL.md has {len(text)} characters: move details to a reference file"
+
+
+def test_the_list_of_checks_matches_the_code():
+    """everyday.md lists every check, so that an agent can call them without reading gis_checks.py."""
+    code = (ROOT / "skills" / "tellgis" / "scripts" / "gis_checks.py").read_text(encoding="utf-8")
+    doc = (ROOT / "skills" / "tellgis" / "references" / "everyday.md").read_text(encoding="utf-8")
+    helpers = {"report", "area_of", "alike", "legend_decimals", "missing_pictures"}      # used by the checks and recipes
+    written = set(re.findall(r"^def ([a-z]\w*)\(", code, re.M)) - helpers | {"WrongResult"}
+    listed = set(re.findall(r"`check\.(\w+)\(", doc.split("## 1. ")[0]))
+    assert listed == written

@@ -4,6 +4,9 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
+### Changed
+- The skill is lighter. `SKILL.md`, which an agent reads for every request, is less than half as long. Satellite details are only in `references/remote_sensing.md`, read when a request needs them, and `references/everyday.md` lists every check with its arguments, so the agent no longer reads their code. No rule or check was removed.
+
 ## [2.0.0] - 2026-12-24
 
 qgis-agent becomes **tellgis**. It does everyday QGIS work from a plain request, and each job checks itself for the mistake people usually make there.
