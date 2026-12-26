@@ -4,6 +4,8 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-26
+
 ### Changed
 - The skill is lighter. `SKILL.md`, which an agent reads for every request, is less than half as long. Satellite details are only in `references/remote_sensing.md`, read when a request needs them, and `references/everyday.md` lists every check with its arguments, so the agent no longer reads their code. No rule or check was removed.
 
