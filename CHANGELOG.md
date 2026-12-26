@@ -4,6 +4,10 @@ All notable changes to this project are listed here. Versions follow [semantic v
 
 ## [Unreleased]
 
+### Added
+- The satellite checker can be called from Python: `tellgis.check("my_folder")` returns the report as a dictionary.
+- The checker is ready for PyPI, with its own page (`docs/pypi.md`). A version tag publishes it from GitHub, with no stored password.
+
 ## [2.0.1] - 2026-12-26
 
 ### Changed
